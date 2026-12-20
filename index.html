@@ -1629,8 +1629,8 @@ try{const sv=JSON.parse(localStorage.getItem('aa_look')||'null');if(sv)Object.as
 let playerName='Aprendiz';try{playerName=localStorage.getItem('aa_name')||playerName}catch(e){}
 async function getAsset(id,url){if(document.getElementById(id)&&document.getElementById(id).textContent)return unpack(id);let last='';
  for(let k=0;k<4;k++){try{const r=await fetch(url,{cache:'no-cache',credentials:'same-origin'});if(!r.ok){last='HTTP '+r.status;continue}
-  const tot=+r.headers.get('content-length')||0;if(!r.body||!tot)return new Uint8Array(await r.arrayBuffer());const rd=r.body.getReader();const out=new Uint8Array(tot);let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;out.set(value,got);got+=value.length;if(state==='boot'&&tot>1e6)bootMsg='Descargando '+url+' '+Math.round(got/tot*100)+'%'}return out}
+  const tot=+r.headers.get('content-length')||0;if(!r.body||!tot)return new Uint8Array(await r.arrayBuffer());const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(state==='boot'&&tot>1e6)bootMsg='Descargando '+url+' '+Math.min(99,Math.round(got/tot*100))+'%'}const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
   catch(e){last=e.message||String(e);if(state==='boot')bootMsg='Reintentando descarga ('+(k+2)+'/4)…';await new Promise(r=>setTimeout(r,1500))}}
  throw new Error('No se pudo descargar '+url+': '+last)}
 let bootMsg='Cargando personajes…',bootErr=null;
