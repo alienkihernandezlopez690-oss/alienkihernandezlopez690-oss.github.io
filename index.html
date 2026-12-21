@@ -1550,22 +1550,23 @@ let camError=null;
 const dist=(a,b)=>hyp(a.x-b.x,a.y-b.y);
 function classify(lm){const w=lm[0];const ext=[[8,6],[12,10],[16,14],[20,18]].map(([t,p])=>dist(lm[t],w)>dist(lm[p],w)*1.12);const n=ext.filter(Boolean).length;
  if(n===0)return'puño';if(n===4)return'palma';if(ext[0]&&!ext[1]&&!ext[2]&&!ext[3])return'uno';if(ext[0]&&ext[1]&&!ext[2]&&!ext[3])return'dos';if(ext[0]&&ext[1]&&ext[2]&&!ext[3])return'tres';return'otro'}
-function detectHands(now){if(!camOn||!hands||video.readyState<2)return;if(now-lastDet<QS[qLevel].det)return;lastDet=now;let res;try{res=hands.detectForVideo(video,now)}catch(e){return}handsLm=res.landmarks||[];
- let raw='—';if(handsLm.length===2&&dist(handsLm[0][0],handsLm[1][0])<0.28)raw='juntas';else if(handsLm.length)raw=classify(handsLm[0]);
+function detectHands(now){if(!camOn||!hands||video.readyState<2)return;if(now-lastDet<QS[qLevel].det)return;lastDet=now;let res;try{res=hands.detectForVideo(video,now)}catch(e){return}handsLm=res.landmarks||[];gRec(now);
+ let raw='—';if(handsLm.length===2&&dist(handsLm[0][0],handsLm[1][0])<0.28)raw='juntas';else if(handsLm.length)raw=classify(handsLm[0]);{const cm=gMatch();if(cm)raw='c:'+cm}
  if(raw===gest.raw)gest.cnt++;else{gest.raw=raw;gest.cnt=1}
  if(gest.cnt===2&&raw!==gest.stable){const prev=gest.stable;gest.stable=raw;onGesture(raw,prev)}
  // push detection: open palm growing fast toward camera
- if(gest.stable==='palma'&&handsLm.length){const s=dist(handsLm[0][0],handsLm[0][9]);gest.scaleHist.push([now,s]);gest.scaleHist=gest.scaleHist.filter(h=>now-h[0]<450);const mn=Math.min(...gest.scaleHist.map(h=>h[1]));
+ if(gest.stable==='palma'&&!GM.ch&&handsLm.length){const s=dist(handsLm[0][0],handsLm[0][9]);gest.scaleHist.push([now,s]);gest.scaleHist=gest.scaleHist.filter(h=>now-h[0]<450);const mn=Math.min(...gest.scaleHist.map(h=>h[1]));
   if(s>mn*1.3&&now>gest.pushCd&&player.charge>0.15){gest.pushCd=now+900;chargeRelease();toast('¡Empuje!');player.charging=true}}else gest.scaleHist=[]}
 let autoCast=0;
 function onGesture(g,prev){if(state==='test'){if(g==='palma')testHold=true;else testHold=false;return}
  if(state!=='arena')return;
- if(prev==='palma'&&g!=='palma'&&g!=='puño'){chargeRelease()}
- if(g==='uno')castElement(0);if(g==='dos')castElement(1);if(g==='tres')castElement(2);autoCast=0.9;
- if(g==='palma')chargeStart();
+ if(prev&&prev==='c:ch'&&g!==prev)chargeRelease();if(g.startsWith('c:')){gDo(g.slice(2));return}
+ if(prev==='palma'&&g!=='palma'&&g!=='puño'&&!GM.ch){chargeRelease()}
+ if(g==='uno'&&!GM.e0)castElement(0);if(g==='dos'&&!GM.e1)castElement(1);if(g==='tres'&&!GM.e2)castElement(2);autoCast=0.9;
+ if(g==='palma'&&!GM.ch)chargeStart();
  if(g==='puño'&&prev==='palma'){/* concentrar: mantiene la carga */}
- if(prev==='puño'&&g==='—'&&player.charging)chargeRelease();
- if(g==='juntas')special();if(g==='puño'&&prev!=='palma'){weaponAttack();fistT=0.5}}
+ if(prev==='puño'&&g==='—'&&player.charging&&!GM.ch)chargeRelease();
+ if(g==='juntas'&&!GM.sp)special();if(g==='puño'&&prev!=='palma'&&!GM.at){weaponAttack();fistT=0.5}}
 let fistT=0;
 // ---------- UI taps for menus ----------
 let uiBtns=[];function uiTap(x,y){for(const b of uiBtns)if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h){b.f();return}}
@@ -1682,9 +1683,9 @@ function panel(x,y,w,h){ctx.fillStyle='rgba(18,12,40,.78)';rr(x,y,w,h,14);ctx.fi
 function drawUI(){uiBtns=[];ctx.clearRect(0,0,SW,SH);const s=Math.min(SW,SH);
  if(SH>SW*1.05){ctx.fillStyle='#120c28';ctx.fillRect(0,0,SW,SH);txt('Gira el teléfono',SW/2,SH/2,22,'#fff');return}
  if(state==='boot'){ctx.fillStyle='rgba(10,5,30,.75)';ctx.fillRect(0,0,SW,SH);txt('Academia Arcana',SW/2,SH*0.36,Math.min(48,SW*0.07),'#ffe9a8','center',true);txt(bootErr?'Error: '+bootErr:bootMsg,SW/2,SH*0.36+40,14,bootErr?'#ff9a9a':'#e8dcff');return}
- if(state==='creator'){drawCreator();return}
+ if(state==='creator'){drawCreator();return}if(state==='gestos'){drawGestos();return}
  if(state==='title'){ctx.fillStyle='rgba(10,5,30,.35)';ctx.fillRect(0,0,SW,SH);txt('Academia Arcana',SW/2,SH*0.3,Math.min(56,SW*0.08),'#ffe9a8','center',true);txt('Magia con tus manos',SW/2,SH*0.3+34,16,'#e8dcff','center',true);
-  const bw=Math.min(280,SW*0.5),bh=Math.min(54,SH*0.13);button(SW/2-bw/2,SH*0.52,bw,bh,'Comenzar',()=>state='creator',true);return}
+  const bw=Math.min(280,SW*0.5),bh=Math.min(54,SH*0.13);button(SW/2-bw/2,SH*0.52,bw,bh,'Comenzar',()=>state='creator',true);button(SW/2-bw/2,SH*0.52+bh+12,bw,bh*0.8,'✋ Mis gestos',()=>openGestos('title'));return}
  if(state==='diff'){panel(SW/2-Math.min(330,SW*0.45),SH*0.1,Math.min(660,SW*0.9),SH*0.8);txt('Elige la dificultad',SW/2,SH*0.2,22,'#ffe9a8');const bw=Math.min(380,SW*0.6),bh=Math.min(56,SH*0.14);let y=SH*0.27;
   for(const k of ['facil','normal','dificil']){button(SW/2-bw/2,y,bw,bh,DIFF[k].n,()=>{diff=k;state='camsel'},k==='normal',DIFF[k].loss);y+=bh+10}txt('Al morir despiertas en la academia',SW/2,y+16,12,'#cfc3e8');return}
  if(state==='camsel'){panel(SW/2-Math.min(330,SW*0.45),SH*0.1,Math.min(660,SW*0.9),SH*0.8);txt('¿Cómo vas a lanzar la magia?',SW/2,SH*0.2,20,'#ffe9a8');
@@ -1745,7 +1746,7 @@ function drawUI(){uiBtns=[];ctx.clearRect(0,0,SW,SH);const s=Math.min(SW,SH);
   if(!list.length)wrap('Aún no has inventado ninguna magia. Lanza un elemento y, mientras sigue activo, lanza otro distinto para fusionarlos.',SW*0.2,y,SW*0.6,14);
   for(const [n,d] of list){txt((d.forbidden?'⚠ ':'✦ ')+n,SW*0.2,y,15,d.forbidden?'#ff8ad8':'#fff','left');txt(d.els.map(e=>EL[e].n).join(' + '),SW*0.8,y,12,'#cfc3e8','right');y+=24}
   txt('Academias que te invitaron: '+(invites.length?invites.join(', '):'ninguna todavía'),SW/2,SH*0.86,12,'#e6c35a');txt('Toca para cerrar',SW/2,SH*0.9,11,'#cfc3e8');uiBtns.push({x:0,y:0,w:SW,h:SH,f:()=>showGrim=false})}
- if(paused){ctx.fillStyle='rgba(10,5,30,.6)';ctx.fillRect(0,0,SW,SH);txt('Pausa',SW/2,SH*0.12,26,'#fff');const bw=Math.min(240,SW*0.4);button(SW/2-bw/2,SH*0.17,bw,42,'Continuar',()=>paused=false,true);button(SW/2-bw/2,SH*0.17+50,bw,42,'Reiniciar desde el cristal',()=>location.reload());drawQualityMenu(SH*0.17+122)}
+ if(paused){ctx.fillStyle='rgba(10,5,30,.6)';ctx.fillRect(0,0,SW,SH);txt('Pausa',SW/2,SH*0.12,26,'#fff');const bw=Math.min(240,SW*0.4);button(SW/2-bw/2,SH*0.17,bw,42,'Continuar',()=>paused=false,true);button(SW/2-bw/2,SH*0.17+50,bw,42,'Reiniciar desde el cristal',()=>location.reload());drawQualityMenu(SH*0.17+122);button(SW/2-bw/2,SH*0.8,bw,40,'✋ Mis gestos',()=>{paused=false;openGestos('arena')})}
  if(deadInfo){ctx.fillStyle=`rgba(20,0,10,${Math.min(0.7,deadInfo.t)})`;ctx.fillRect(0,0,SW,SH);txt('Has caído',SW/2,SH*0.35,36,'#ff8a8a','center',true);txt(deadInfo.lost?`Perdiste ${deadInfo.lost} esencias (${DIFF[diff].n})`:`No pierdes nada (${DIFF[diff].n})`,SW/2,SH*0.35+34,15,'#fff');
   if(deadInfo.t>1){const bw=Math.min(260,SW*0.45);button(SW/2-bw/2,SH*0.55,bw,48,'Despertar en la academia',respawn,true)}}}
 let crystalBtn=null;
@@ -2412,6 +2413,52 @@ function drawCharPicker(pw,y0,yEnd){const cols=5,cw=(pw-20)/cols,th=Math.min(84,
   if(n==='clasico'){txt('✨',x+(cw-6)/2,y+th/2+6,26,'#fff')}else{const im=bsImg(n);if(im.complete&&im.naturalWidth){const s=Math.min((cw-10)/64,th/120);ctx.drawImage(im,x+(cw-6)/2-32*s,y+2,64*s,120*s)}}
   txt(n==='clasico'?'Clásico':n[0].toUpperCase()+n.slice(1),x+(cw-6)/2,y+th+9,10,sel?'#ffe14d':'#e8dcff');uiBtns.push({x,y,w:cw-6,h:th+12,f:()=>{if(!pcSwap)setPCChar(n)}})});
  const by=y0+rows*(th+16);button(20,by,60,28,'◀',()=>{crPage=(crPage-1+pages)%pages});button(pw-50,by,60,28,'▶',()=>{crPage=(crPage+1)%pages});txt((crPage+1)+' / '+pages+(pcSwap?'  · cargando…':''),10+pw/2,by+19,12,'#cfc3e8')}
+
+// ======================= v6.3: custom hand gestures ("Mis gestos") =======================
+const G_ACTS=[['e0','Elemento 1'],['e1','Elemento 2'],['e2','Elemento 3'],['ch','Cargar (mantener)'],['at','Ataque de arma'],['sp','Especial'],['dg','Rodar'],['lk','Fijar objetivo'],['sw','Cambiar arma']];
+const G_DEF={e0:'un dedo',e1:'dos dedos',e2:'tres dedos',ch:'palma abierta',at:'puño',sp:'manos juntas',dg:'sin gesto',lk:'sin gesto',sw:'sin gesto'};
+const G_DIRS=['izq','der','arriba','abajo'],G_DIRN={izq:'deslizar ←',der:'deslizar →',arriba:'deslizar ↑',abajo:'deslizar ↓'};
+let GM={};try{GM=JSON.parse(localStorage.getItem('aa_gest')||'{}')||{}}catch(e){GM={}}
+function gSave(){try{localStorage.setItem('aa_gest',JSON.stringify(GM))}catch(e){}}
+function gOne(lm){const w=lm[0],s=Math.hypot(lm[9].x-w.x,lm[9].y-w.y)||1,fl=lm[5].x>lm[17].x?-1:1,v=[];for(let i=1;i<21;i++)v.push((lm[i].x-w.x)/s*fl,(lm[i].y-w.y)/s,(lm[i].z-w.z)/s*0.5);return v}
+function gFeat(L){if(L.length>=2){const a=L[0][0].x<L[1][0].x?[L[0],L[1]]:[L[1],L[0]];const s=Math.hypot(a[0][9].x-a[0][0].x,a[0][9].y-a[0][0].y)||1;return{n:2,v:gOne(a[0]).concat(gOne(a[1]),[(a[1][0].x-a[0][0].x)/s*0.4,(a[1][0].y-a[0][0].y)/s*0.4])}}return{n:1,v:gOne(L[0])}}
+function gDist(a,b){if(a.length!==b.length)return 9;let s=0;for(let i=0;i<a.length;i++){const d=a[i]-b[i];s+=d*d}return Math.sqrt(s/a.length)}
+let gLive=null,gRecS=null,gRet='title',gSw=[],gSwCd=0,gMsg='',gMsgT=0;
+function gMatchFeat(feats){let best=null;for(const [a] of G_ACTS){const m=GM[a];if(!m||m.type!=='pose')continue;const f=feats[m.n];if(!f)continue;let d=9;for(const s of m.samples)d=Math.min(d,gDist(f,s));const r=d/m.thr;if(r<1&&(!best||r<best.r))best={a,r}}return best}
+function gMatch(){if(!handsLm||!handsLm.length){gLive=null;return null}const feats={};feats[1]=gOne(handsLm[0]);if(handsLm.length>=2)feats[2]=gFeat(handsLm).v;
+ let b=gMatchFeat(feats);if(!b&&handsLm.length>=2){const f2={1:gOne(handsLm[1])};b=gMatchFeat(f2)}gLive=b?{a:b.a,conf:Math.round((1-b.r)*100)}:null;return b?b.a:null}
+function gRec(now){if(gRecS){if(now>gRecS.end){gFinish();return}if(now>gRecS.t0&&handsLm&&handsLm.length){gRecS.all.push(gFeat(handsLm));if(handsLm.length===1||true)gRecS.one.push(gOne(handsLm[0]))}return}
+ if(state!=='arena'||!handsLm||!handsLm.length){gSw=[];return}const w=handsLm[0][0];gSw.push([now,w.x,w.y]);gSw=gSw.filter(p=>now-p[0]<380);if(now<gSwCd||gSw.length<3)return;
+ const dx=w.x-gSw[0][1],dy=w.y-gSw[0][2];let dir=null;if(Math.abs(dx)>0.22&&Math.abs(dx)>Math.abs(dy)*1.5)dir=dx<0?'der':'izq';else if(Math.abs(dy)>0.22&&Math.abs(dy)>Math.abs(dx)*1.5)dir=dy<0?'arriba':'abajo';
+ if(dir){for(const [a] of G_ACTS){const m=GM[a];if(m&&m.type==='swipe'&&m.dir===dir){gSwCd=now+700;gSw=[];gDo(a);toast(G_DIRN[dir]);break}}}}
+function gFinish(){const R=gRecS;gRecS=null;const two=R.all.filter(f=>f.n===2).length;const n=two>R.all.length*0.6?2:1;let S=n===2?R.all.filter(f=>f.n===2).map(f=>f.v):R.one;
+ if(S.length<5){gMsg='No vi bien tu mano. Ponla frente a la cámara e inténtalo otra vez.';gMsgT=4;return}
+ const step=Math.max(1,Math.floor(S.length/20));S=S.filter((_,i)=>i%step===0).slice(0,20);let sp=0;for(let i=0;i<S.length;i++){let d=9;for(let j=0;j<S.length;j++)if(j!==i)d=Math.min(d,gDist(S[i],S[j]));sp+=d}sp/=S.length;
+ const thr=Math.max(0.16,Math.min(0.42,sp*3+0.1));const old=GM[R.a];GM[R.a]={type:'pose',n,thr,samples:S.map(v=>v.map(x=>Math.round(x*1000)/1000))};
+ let clash=null;const feats={};feats[n]=S[Math.floor(S.length/2)];for(const [a,nm] of G_ACTS){if(a===R.a)continue;const m=GM[a];if(!m||m.type!=='pose'||m.n!==n)continue;let d=9;for(const s of m.samples)d=Math.min(d,gDist(feats[n],s));if(d<Math.max(m.thr,thr))clash=nm}
+ gSave();const nm=G_ACTS.find(x=>x[0]===R.a)[1];gMsg=clash?'Gesto guardado para '+nm+', pero se parece al de '+clash+'. Mejor graba uno más distinto.':'¡Gesto guardado para '+nm+'! Pruébalo: debería salir su nombre abajo.';gMsgT=5}
+function gDo(a){if(a==='ch'){chargeStart();return}if(a[0]==='e'){castElement(+a[1]);autoCast=0.9;return}if(a==='at'){weaponAttack();fistT=0.5;return}if(a==='sp'){special();return}if(a==='dg'){dodge();return}if(a==='lk'){toggleLock();return}if(a==='sw'){swapWeapon();return}}
+function openGestos(ret){gRet=ret;state='gestos';gMsg='';if(!camOn)gMsg='Activa la cámara para grabar tus gestos.'}
+function gStartCam(){gMsg='Encendiendo cámara…';gMsgT=99;startCamera().then(ok=>{gMsg=ok?'Cámara lista. Elige una acción y pulsa Grabar.':'No pude abrir la cámara. Revisa el permiso del navegador.';gMsgT=6}).catch(()=>{gMsg='No pude abrir la cámara.';gMsgT=6})}
+function drawGestos(){ctx.fillStyle='rgba(10,6,28,.82)';ctx.fillRect(0,0,SW,SH);const pw=Math.min(600,SW*0.56);panel(10,10,pw,SH-20);txt('✋ Mis gestos',10+pw/2,40,20,'#ffe9a8');
+ txt('Graba tu propio gesto para cada poder, o asígnale un movimiento rápido de la mano.',10+pw/2,62,11,'#cfc3e8');
+ const rh=Math.min(50,(SH-170)/G_ACTS.length),now=performance.now();
+ G_ACTS.forEach(([a,nm],i)=>{const y=78+i*rh,m=GM[a];const live=gLive&&gLive.a===a;ctx.fillStyle=live?'rgba(90,220,140,.28)':(gRecS&&gRecS.a===a?'rgba(255,90,90,.28)':'rgba(255,255,255,.06)');rr(20,y,pw-20,rh-6,8);ctx.fill();
+  txt(nm,30,y+rh*0.42,13,'#fff','left');txt(m?(m.type==='pose'?(m.n===2?'Tu gesto (dos manos)':'Tu gesto'):G_DIRN[m.dir]):'De serie: '+G_DEF[a],30,y+rh*0.42+15,10,m?'#ffe14d':'#a99cc8','left');
+  const bw=Math.min(86,pw*0.15),bh=rh-14,x3=10+pw-bw-14,x2=x3-bw-6,x1=x2-bw-6;
+  button(x1,y+4,bw,bh,gRecS&&gRecS.a===a?'…':'Grabar',()=>{if(!camOn){gStartCam();return}if(!gRecS){gRecS={a,t0:performance.now()+2500,end:performance.now()+5200,all:[],one:[]};gMsg=''}},!m);
+  button(x2,y+4,bw,bh,'Deslizar',()=>{const cur=m&&m.type==='swipe'?G_DIRS.indexOf(m.dir):-1;const nd=G_DIRS[cur+1];if(!nd){delete GM[a]}else{for(const [b] of G_ACTS)if(GM[b]&&GM[b].type==='swipe'&&GM[b].dir===nd)delete GM[b];GM[a]={type:'swipe',dir:nd}}gSave()});
+  button(x3,y+4,bw,bh,'Quitar',()=>{delete GM[a];gSave()})});
+ const by=SH-60;button(20,by,(pw-30)/2,40,'Volver',()=>{gRecS=null;state=gRet;if(gRet==='arena')paused=true},true);button(30+(pw-30)/2,by,(pw-30)/2,40,'Todo de serie',()=>{GM={};gSave();gMsg='Gestos restablecidos.';gMsgT=3});
+ // camera view
+ const cx=pw+30,cw=SW-cx-20;if(cw>120){const vh=Math.min(cw*0.75,SH*0.6),vw=vh/0.75,vx=cx+(cw-vw)/2,vy=30;ctx.fillStyle='rgba(0,0,0,.5)';rr(vx-4,vy-4,vw+8,vh+8,10);ctx.fill();
+  if(camOn&&video&&video.readyState>=2){ctx.save();ctx.translate(vx+vw,vy);ctx.scale(-1,1);ctx.drawImage(video,0,0,vw,vh);ctx.restore();
+   if(handsLm)for(const lm of handsLm)for(let k=0;k<21;k++){const p=lm[k];ctx.fillStyle=k===0?'#ff5a6a':'#5affc8';ctx.beginPath();ctx.arc(vx+vw-p.x*vw,vy+p.y*vh,k%4===0?4:3,0,TAU);ctx.fill()}}
+  else{txt('Cámara apagada',vx+vw/2,vy+vh/2-10,16,'#cfc3e8');button(vx+vw/2-90,vy+vh/2+6,180,40,'Activar cámara',gStartCam,true)}
+  let st='';if(gRecS){const t=(gRecS.t0-now)/1000;st=t>0?'Prepara el gesto… '+Math.ceil(t):'¡Grabando! Mantén el gesto ('+Math.max(0,Math.ceil((gRecS.end-now)/1000))+')'}
+  else if(gLive)st='Detectado: '+G_ACTS.find(x=>x[0]===gLive.a)[1]+' ('+gLive.conf+'%)';else if(camOn&&handsLm&&handsLm.length){const c=classify(handsLm[0]);st='Gesto de serie: '+c}else if(camOn)st='No veo tu mano';
+  txt(st,vx+vw/2,vy+vh+30,16,gRecS?'#ff9a9a':'#ffe9a8');if(gMsg){txt(gMsg,vx+vw/2,vy+vh+56,12,'#e8dcff')}}
+ else if(gMsg)txt(gMsg,10+pw/2,by-12,11,'#e8dcff')}
 
 function loop(t){const dt=Math.min(0.05,(t-last)/1000);last=t;try{update(dt)}catch(e){console.error(e)}try{render(dt)}catch(e){console.error(e)}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);bootChars();
