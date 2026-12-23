@@ -95,7 +95,10 @@ for(const z of[52,44,28,20])for(const s of[-1,1])lampPost(s*4.2,z);
 
 // ---- modelos 3D reales (Grab3D, CC0)
 const GL=new GLTFLoader();{const d=new DRACOLoader();d.setDecoderPath('draco/');GL.setDRACOLoader(d)}const mixers=[];
-function place(f,x,z,size,ry,o={}){return GL.loadAsync('vilo/'+f+'.glb').then(g=>{const m=g.scene;const bb=new THREE.Box3().setFromObject(m);const sz=bb.getSize(new THREE.Vector3());const s=o.h?o.h/sz.y:size/Math.max(sz.x,sz.z);m.scale.setScalar(s);
+function lowerArms(m,sx,sy,ang){m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);const H=bb.max.y-bb.min.y,cx=(bb.min.x+bb.max.x)/2;const v=new THREE.Vector3(),inv=new THREE.Matrix4();
+ m.traverse(q=>{if(!q.isMesh)return;const P=q.geometry.attributes.position;inv.copy(q.matrixWorld).invert();for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(q.matrixWorld);const X=(v.x-cx)/H,Y=(v.y-bb.min.y)/H;const ax=Math.abs(X);if(ax<sx||Y<sy-0.3)continue;
+  const w=sst(sx,sx+0.07,ax)*sst(sy-0.3,sy-0.12,Y);const a=-Math.sign(X)*ang*w;const dx=X-Math.sign(X)*sx,dy=Y-sy;const c=Math.cos(a),sn=Math.sin(a);const nx=Math.sign(X)*sx+dx*c-dy*sn,ny=sy+dx*sn+dy*c;v.x=cx+nx*H;v.y=bb.min.y+ny*H;v.applyMatrix4(inv);P.setXYZ(i,v.x,v.y,v.z)}P.needsUpdate=true;q.geometry.computeVertexNormals()})}
+function place(f,x,z,size,ry,o={}){return GL.loadAsync('vilo/'+f+'.glb').then(g=>{const m=g.scene;if(o.arms)lowerArms(m,...o.arms);if(f.startsWith('t-'))m.traverse(q=>{if(q.isMesh){q.material=new THREE.MeshStandardMaterial({map:q.material.map,roughness:0.85,metalness:0})}});const bb=new THREE.Box3().setFromObject(m);const sz=bb.getSize(new THREE.Vector3());const s=o.h?o.h/sz.y:size/Math.max(sz.x,sz.z);m.scale.setScalar(s);
  const bb2=new THREE.Box3().setFromObject(m);const c=bb2.getCenter(new THREE.Vector3());m.position.set(-c.x,-bb2.min.y,-c.z);const p=new THREE.Group();p.add(m);p.position.set(x,(o.y??groundY(x,z))+(o.dy||0),z);p.rotation.y=ry;scene.add(p);
  m.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true;q.frustumCulled=false}});
  if(g.animations.length){const mx=new THREE.AnimationMixer(m);const cl=g.animations.find(a=>a.name===(o.anim||'idle'))||g.animations[0];mx.clipAction(cl).play();mx.setTime(Math.random()*3);mixers.push(mx)}return p})}
@@ -132,12 +135,13 @@ P('japanese-minka-farmhouse',23,-41,12,-0.45);          SIGNS.push([19,-32,-0.3,
 P('v-shinto-shrine',2,-74,10,0);P('v-five-story-pagoda',20,-72,7,-0.3);
 P('sakura-tree-large',-30,30,10,0.5);P('sakura-tree-large',30,30,10,2);
 // personajes
-P('cozy-villager-teacher',-20,6,0,Math.PI/2,{h:1.7,y:0});
+P('t-recep',-20,6,0,Math.PI/2,{h:1.65,y:0,arms:[0.1,0.8,1.15]});
 P('cozy-villager-market-vendor',20.5,9.5,0,-Math.PI/2,{h:1.7,y:0});
 P('cozy-villager-blacksmith',21.5,-6,0,-Math.PI/2+0.4,{h:1.85,y:0});
-P('cozy-villager-grandma',10,-17.3,0,0.2,{h:1.6,y:groundY(10,-17)+0.35});
+P('t-jefa',10,-17.3,0,0.2,{h:1.75,y:groundY(10,-17)+0.35,arms:[0.11,0.8,1.0]});
 P('kunoichi',-3,3,0,0.4,{h:1.7,y:0,anim:'walk'});
-P('maine-coon-cat',20.5,-13,0,-1.4,{h:0.55,y:0});P('maine-coon-cat',19.8,-18,0,-1.8,{h:0.55,y:0});P('maine-coon-cat',-19,10.5,0,1.2,{h:0.5,y:0});
+P('t-felyne',20.5,-13,0,-1.4,{h:0.8,y:0});P('t-felyne',19.8,-18,0,-1.8,{h:0.75,y:0});P('t-felyne',-18.5,10.5,0,1.2,{h:0.75,y:0});P('t-felyne',-2,1,0,0.6,{h:0.8,y:0});
+P('t-caja',-17.5,-33.5,1.3,0.45,{dy:0});P('t-cama',-27,-33,2.2,0.45);
 Promise.allSettled(pend).then(r=>{window.__models=r.filter(x=>x.status==='fulfilled').length;console.log('models',__models,r.filter(x=>x.status!=='fulfilled').map(x=>String(x.reason)).join(';'))});
 
 
