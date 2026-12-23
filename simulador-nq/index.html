@@ -1,0 +1,26 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#131722"><title>Simulador NQ</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png">
+<style>body{margin:0;background:#131722;color:#d1d4dc;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}
+.b{width:86%;max-width:360px;text-align:center}img{width:96px;border-radius:20px}input{width:100%;box-sizing:border-box;padding:14px;font-size:18px;border-radius:10px;border:1px solid #363a45;background:#1e222d;color:#fff;margin:16px 0 10px}
+button{width:100%;padding:14px;font-size:18px;border:0;border-radius:10px;background:#2962ff;color:#fff}#m{min-height:22px;margin-top:10px;color:#f23645}label{font-size:14px}</style></head>
+<body><div class="b" id="lock" style="display:none"><img src="icon192.png"><h2>Simulador NQ</h2><input id="p" type="password" placeholder="Contraseña" autocomplete="current-password">
+<label><input type="checkbox" id="r" checked style="width:auto;margin:0 6px 0 0">Recordar en este teléfono</label><br><br><button id="go">Entrar</button><div id="m"></div></div>
+<div class="b" id="load">Cargando…</div>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+const $=i=>document.getElementById(i);
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function enc(){return new Uint8Array(await (await fetch('app.enc')).arrayBuffer())}
+async function derive(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},k,256)}
+async function open_(raw,data){const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(16,28)},key,data.slice(28));
+ const html=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ document.open();document.write(html);document.close();}
+(async()=>{let data;try{data=await enc()}catch(e){$('load').textContent='No se pudo cargar. Ábrelo una vez con internet.';return}
+ const saved=localStorage.getItem('nq_k');
+ if(saved){try{await open_(ub(saved),data);return}catch(e){localStorage.removeItem('nq_k')}}
+ $('load').style.display='none';$('lock').style.display='block';
+ const go=async()=>{$('m').textContent='Abriendo…';try{const raw=await derive($('p').value.trim(),data.slice(0,16));await open_(raw,data);if($('r')&&$('r').checked)localStorage.setItem('nq_k',b64(raw))}catch(e){$('m').textContent='Contraseña incorrecta'}};
+ $('go').onclick=go;$('p').onkeydown=e=>{if(e.key==='Enter')go()};})();
+</script></body></html>
