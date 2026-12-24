@@ -74,7 +74,7 @@ function makeDoor(hx,hz,ry,w,house,model){const g=new T.Group();g.position.set(h
  DOORS.push(D);return D}
 const tmpV=new T.Vector3();
 async function putModel(n,x,z,ry=0,s=FS,o={}){const gl=await gltf(n);if(!gl)return null;const m=gl.scene.clone(true);m.scale.setScalar(s);m.rotation.y=ry;m.position.set(x,o.y||0,z);
- m.userData.static=true;m.traverse(k=>{if(k.isMesh){k.castShadow=o.cast!==false;k.receiveShadow=true;if(!k.material.userData.fixed){k.material.roughness=0.85;k.material.metalness=0;k.material.userData.fixed=true}}});S.add(m);
+ m.userData.static=true;m.traverse(k=>{if(k.isMesh){k.castShadow=o.cast!==false;k.receiveShadow=true;if(o.dirty&&!k.material.userData.dirty){k.material=k.material.clone();k.material.color.multiplyScalar(0.72);k.material.userData.dirty=true}if(!k.material.userData.fixed){k.material.roughness=0.85;k.material.metalness=0;k.material.userData.fixed=true}}});S.add(m);
  if(o.col!==false){m.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(m);if(o.trunk){BOXES.push({x0:x-o.trunk,z0:z-o.trunk,x1:x+o.trunk,z1:z+o.trunk})}else if(bb.max.y-bb.min.y>0.25)BOXES.push({x0:bb.min.x+0.05,z0:bb.min.z+0.05,x1:bb.max.x-0.05,z1:bb.max.z-0.05,obj:m})}
  return m}
 // house templates (local: x -w/2..w/2, z back -d/2 .. front +d/2)
@@ -140,6 +140,22 @@ async function buildWorld(){initMats();buildGround();
  for(let i=0;i<70;i++){const x=rnd(MAPX0,MAPX1),z=rnd(MAPZ0,MAPZ1);if(blockedArea(x,z,2.2))continue;if(P.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.5))continue;P.push([x,z]);PRM.push(putModel(pick(trees)+'.glb',x,z,rnd(0,6),rnd(1.5,1.9),{trunk:0.3}))}
  for(let i=0;i<30;i++){const x=rnd(MAPX0,MAPX1),z=rnd(MAPZ0,MAPZ1);if(blockedArea(x,z,1.2))continue;PRM.push(putModel(pick(['Bush_1','Bush_2'])+'.glb',x,z,rnd(0,6),rnd(1.1,1.4),{col:false}))}
  for(let i=0;i<120;i++){const x=rnd(MAPX0,MAPX1),z=rnd(MAPZ0,MAPZ1);if(blockedArea(x,z,0.6))continue;PRM.push(putModel(Math.random()<0.7?'Grass_Short.glb':'Grass.glb',x,z,rnd(0,6),Math.random()<0.7?1.2:0.55,{col:false,cast:false}))}
+
+ // abandoned cars, cones, boxes
+ const carN=['sedan','suv','van','hatchback-sports','taxi','truck','delivery'];
+ const parked=[[-40,9.4],[-31,14.6],[-19,9.3],[-8,14.7],[3,9.4],[14,14.6],[33,9.3],[41,14.6],[24.1,-8],[23.2,-24]];
+ for(const [x,z] of parked){const along=Math.abs(x-24)>2;const ry=along?(Math.random()<0.5?Math.PI/2:-Math.PI/2)+rnd(-0.15,0.15):rnd(-0.2,0.2);PRM.push(putModel('car_'+pick(carN)+'.glb',x,z,ry,1.75,{dirty:true}))}
+ PRM.push(putModel('car_police.glb',9,11.8,0.9,1.75,{dirty:true}));PRM.push(putModel('car_ambulance.glb',11.5,13,2.6,1.75,{dirty:true}));
+ for(const [x,z] of [[7.5,10],[8.2,13.9],[13.4,10.6],[6.6,12.5]])PRM.push(putModel('car_cone.glb',x,z,rnd(0,6),1.3,{col:false}));
+ for(const h of HOUSES){if(h.t.store)continue;for(let i=0;i<2;i++){const sx=h.flip?-1:1;const x=h.x1+0.5,z=h.cz+sx*rnd(-2,0);if(Math.random()<0.6)PRM.push(putModel('car_box.glb',x+rnd(0,0.4),z,rnd(0,6),0.8))}}
+ // driveway cars beside some houses
+ for(const h of HOUSES){if(h.t.store||h.cz<-5||Math.random()<0.45)continue;const x=h.x0-1.6,z=h.flip?h.z0-1:h.z1+0.3;if(blockedArea(x,z,0)&&false)continue;PRM.push(putModel('car_'+pick(carN)+'.glb',x,z,(h.flip?Math.PI:0)+rnd(-0.1,0.1),1.75,{dirty:true}))}
+ // picket fences in front yards
+ const fenceM=new T.MeshStandardMaterial({color:0xe6e2d6,roughness:0.8});
+ for(const h of HOUSES){if(h.t.store||h.cz<-5)continue;const fz=h.flip?h.z0-1.2:h.z1+1.6;const d=h.doors.find(d=>!d.inner&&(h.flip?d.z<h.cz:d.z>h.cz));const gx=d?(d.x+d.bx)/2:h.cx;
+  const runs=[[h.x0-1.2,gx-0.8],[gx+0.8,h.x1+1.2]];const geos=[];
+  for(const [a,b] of runs){const L=b-a;if(L<0.5)continue;for(let x=a;x<=b+0.01;x+=0.3){const g=new T.BoxGeometry(0.07,0.75,0.05);g.translate(x,0.375,fz);geos.push(g)}for(const y of [0.25,0.58]){const g=new T.BoxGeometry(L,0.06,0.03);g.translate((a+b)/2,y,fz-0.035);geos.push(g)}BOXES.push({x0:a,z0:fz-0.08,x1:b,z1:fz+0.08})}
+  if(geos.length){const m=new T.Mesh(T.mergeGeometries(geos),fenceM);m.castShadow=true;m.receiveShadow=true;S.add(m)}}
  // street lamps
  for(const x of [-40,-26,-12,2,16,32,44]){const pole=new T.Mesh(new T.CylinderGeometry(0.06,0.08,4.2,6),M.pole);pole.position.set(x,2.1,6.7);pole.castShadow=true;S.add(pole);const arm=new T.Mesh(new T.BoxGeometry(1.2,0.1,0.12),M.pole);arm.position.set(x+0.5,4.15,6.7);S.add(arm);LIGHTS.push({x:x+1,y:4,z:6.9,street:true,on:true})}
  // edge: dark forest boundary trees
@@ -240,13 +256,50 @@ let G=null;// game state
 const NOISE=[];function noise(x,z,r){NOISE.push({x,z,r})}
 let ZTPL=[],PTPL=null,BATTPL=null;
 const ZN=['z_office_clerk','z_cop','z_red_dress','z_overalls','z_green_sweater','z_ragged'];
-async function loadChars(){PTPL=await gltf('surv.glb');BATTPL=await gltf('bat.glb');ZTPL=(await Promise.all(ZN.map(n=>gltf(n+'.glb')))).filter(Boolean)}
+let JTPL=null;async function loadChars(){JTPL=await gltf('jake.glb');PTPL=await gltf('surv.glb');BATTPL=await gltf('bat.glb');ZTPL=(await Promise.all(ZN.map(n=>gltf(n+'.glb')))).filter(Boolean)}
 function setupShadow(o,cast=true){o.traverse(m=>{if(m.isMesh){m.castShadow=cast;m.receiveShadow=true;m.frustumCulled=false}})}
 // ---------- player ----------
 const P={x:0,z:9,ry:0,vx:0,vz:0,obj:null,mix:null,act:{},cur:null,state:'idle',atkT:0,hitT:0,dead:false,sneak:false,run:false};
-function initPlayer(){const o=T.SkeletonUtils.clone(PTPL.scene);setupShadow(o);const g=new T.Group();g.add(o);S.add(g);P.obj=g;P.model=o;P.mix=new T.AnimationMixer(o);
- for(const c of PTPL.animations){const a=P.mix.clipAction(c);P.act[c.name]=a;if(!c.name.endsWith('_loop')){a.setLoop(T.LoopOnce);a.clampWhenFinished=true}}
- let hand=null;o.traverse(n=>{if(n.name==='weapon_r')hand=n});P.hand=hand;if(BATTPL&&hand){P.batObj=BATTPL.scene.clone(true);setupShadow(P.batObj);hand.add(P.batObj)}
+const BMAP={Hips:'Hips',Spine:'Spine',Spine1:'Spine01',Spine2:'Spine02',Neck:'neck',Head:'Head',LeftShoulder:'LeftShoulder',LeftArm:'LeftArm',LeftForeArm:'LeftForeArm',LeftHand:'LeftHand',RightShoulder:'RightShoulder',RightArm:'RightArm',RightForeArm:'RightForeArm',RightHand:'RightHand',LeftUpLeg:'LeftUpLeg',LeftLeg:'LeftLeg',LeftFoot:'LeftFoot',LeftToeBase:'LeftToeBase',RightUpLeg:'RightUpLeg',RightLeg:'RightLeg',RightFoot:'RightFoot',RightToeBase:'RightToeBase'};
+function bonesOf(o){const b={};o.traverse(n=>{if(n.isBone)b[n.name]=n});return b}
+function retargetClips(srcG,tgtRoot,names,restName){const src=T.SkeletonUtils.clone(srcG.scene);const sb=bonesOf(src),tb=bonesOf(tgtRoot);const mx=new T.AnimationMixer(src);
+ const rc=srcG.animations.find(a=>a.name===restName);if(rc){const a=mx.clipAction(rc);a.play();mx.setTime(0)}src.updateMatrixWorld(true);tgtRoot.updateMatrixWorld(true);
+ const sRest={},tRest={},tRestLocal={};for(const [s_,t_] of Object.entries(BMAP)){if(!sb[s_]||!tb[t_])continue;sRest[s_]=sb[s_].getWorldQuaternion(new T.Quaternion());tRest[t_]=tb[t_].getWorldQuaternion(new T.Quaternion());tRestLocal[t_]=tb[t_].quaternion.clone()}
+ const sHip0=sb.Hips.getWorldPosition(new T.Vector3()),tHip0=tb.Hips.getWorldPosition(new T.Vector3());const tHipL0=tb.Hips.position.clone();const hs=tHip0.y/Math.max(0.01,sHip0.y);
+ const order=[];tgtRoot.traverse(n=>{if(n.isBone)order.push(n)});const rev={};for(const [a,b] of Object.entries(BMAP))rev[b]=a;
+ const out=[];const q=new T.Quaternion(),pq=new T.Quaternion(),tmp=new T.Quaternion(),v=new T.Vector3(),pm=new T.Matrix4();
+ for(const nm of names){const clip=srcG.animations.find(a=>a.name===nm);if(!clip)continue;mx.stopAllAction();const a=mx.clipAction(clip);a.reset().play();const fps=30,n=Math.max(2,Math.ceil(clip.duration*fps)+1);const times=[],vals={},hp=[];
+  for(const b of order)vals[b.name]=[];
+  for(let i=0;i<n;i++){const t=Math.min(clip.duration,i/fps);times.push(t);mx.setTime(t);src.updateMatrixWorld(true);
+   for(const b of order){const sn=rev[b.name];if(sn&&sb[sn]&&sRest[sn]){sb[sn].getWorldQuaternion(q);q.multiply(tmp.copy(sRest[sn]).invert()).multiply(tRest[b.name]);b.parent.getWorldQuaternion(pq);b.quaternion.copy(pq.invert().multiply(q))}b.updateMatrixWorld(true);vals[b.name].push(...b.quaternion.toArray())}
+   // hips translation (scaled world delta)
+   sb.Hips.getWorldPosition(v);v.sub(sHip0).multiplyScalar(hs);v.x=0;v.z=0;tb.Hips.parent.updateMatrixWorld(true);pm.copy(tb.Hips.parent.matrixWorld).invert();const w=tHip0.clone().add(v).applyMatrix4(pm);hp.push(w.x,w.y,w.z)}
+  const tracks=order.filter(b=>rev[b.name]).map(b=>new T.QuaternionKeyframeTrack(b.name+'.quaternion',times,vals[b.name]));tracks.push(new T.VectorKeyframeTrack('Hips.position',times,hp));
+  out.push(new T.AnimationClip(nm,clip.duration,tracks));
+  for(const b of order){if(tRestLocal[b.name])b.quaternion.copy(tRestLocal[b.name])}tb.Hips.position.copy(tHipL0);tgtRoot.updateMatrixWorld(true)}
+ return out}
+function initPlayer(){const g=new T.Group();S.add(g);P.obj=g;let o,clips=[];
+ if(JTPL){o=T.SkeletonUtils.clone(JTPL.scene);o.updateMatrixWorld(true);{const bn=bonesOf(o);const v=new T.Vector3();const top=(bn.head_end||bn.Head).getWorldPosition(v).y;const s=1.76/top;o.scale.multiplyScalar(s);o.updateMatrixWorld(true);const ft=Math.min(bn.LeftToeBase.getWorldPosition(v).y,bn.RightToeBase.getWorldPosition(new T.Vector3()).y);o.position.y-=ft-0.03}
+  o.traverse(m=>{if(m.isMesh&&m.material){m.material.metalness=Math.min(m.material.metalness,0.2);m.material.roughness=Math.max(m.material.roughness,0.75)}});
+  const ren={idle:'idle_loop',walk:'walk_loop',run:'run_loop',death:'death'};for(const c of JTPL.animations){const cc=c.clone();cc.name=ren[c.name]||c.name;clips.push(cc)}
+  g.add(o);try{clips.push(...retargetClips(PTPL,o,['melee_swing','hit','crouch_idle_loop','crouch_walk_loop','aim_pistol_loop','shoot_pistol_loop'],'tpose'))}catch(e){console.error('retarget',e)}
+  P.jake=true}
+ else{o=T.SkeletonUtils.clone(PTPL.scene);clips=PTPL.animations;g.add(o)}
+ setupShadow(o);P.model=o;P.mix=new T.AnimationMixer(o);
+ for(const c of clips){const a=P.mix.clipAction(c);P.act[c.name]=a;if(!c.name.endsWith('_loop')){a.setLoop(T.LoopOnce);a.clampWhenFinished=true}}
+ const bones=bonesOf(o);let hand=bones.weapon_r||null;
+ if(!hand&&bones.RightHand&&PTPL){// place bat like the source rig's weapon_r
+  const src=T.SkeletonUtils.clone(PTPL.scene);const mx=new T.AnimationMixer(src);const rc=PTPL.animations.find(a=>a.name==='tpose');if(rc){mx.clipAction(rc).play();mx.setTime(0)}src.updateMatrixWorld(true);const sbn=bonesOf(src);
+  const wr=sbn.weapon_r,sh=sbn.RightHand;o.updateMatrixWorld(true);const jh=bones.RightHand;
+  const sock=new T.Object3D();jh.add(sock);
+  const wq=wr.getWorldQuaternion(new T.Quaternion()).multiply(sh.getWorldQuaternion(new T.Quaternion()).invert());// source hand->weapon world delta
+  const shQ=sh.getWorldQuaternion(new T.Quaternion()),jhQ=jh.getWorldQuaternion(new T.Quaternion());
+  const rel=shQ.clone().invert().multiply(wr.getWorldQuaternion(new T.Quaternion()));// weapon in source-hand local (rotation)
+  // map: world_weapon_target = jhWorld * inv(jhRest)*shRest*rel  (rest poses aligned)
+  const target=shQ.clone().multiply(rel);sock.quaternion.copy(jhQ.clone().invert().multiply(target));
+  const offW=wr.getWorldPosition(new T.Vector3()).sub(sh.getWorldPosition(new T.Vector3()));const jhs=jh.getWorldScale(new T.Vector3());
+  const offL=offW.clone().applyQuaternion(jhQ.clone().invert()).divide(jhs);sock.position.copy(offL);sock.scale.set(1/jhs.x,1/jhs.y,1/jhs.z);hand=sock}
+ P.hand=hand;if(BATTPL&&hand){P.batObj=BATTPL.scene.clone(true);setupShadow(P.batObj);hand.add(P.batObj)}
  playP('idle_loop')}
 function playP(n,fade=0.18,ts=1){const a=P.act[n];if(!a)return;if(P.cur===a){a.timeScale=ts;return}a.reset();a.timeScale=ts;a.play();if(P.cur)P.cur.crossFadeTo(a,fade,false);P.cur=a;P.curName=n}
 function newGame(){G={min:9*60,day:1,kills:0,hp:1,hun:0.1,thi:0.1,fat:0.15,pan:0,end:1,bleed:0,wounds:[],inf:false,infT:0,inv:[mkItem('bat'),mkItem('water'),mkItem('chips'),mkItem('bandage')],wp:null,flashOn:false,msgs:[],sleeping:false,dead:false,deathCause:''};

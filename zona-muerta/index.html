@@ -3,6 +3,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;background:#0c0e0c;overflow:hidden;font-family:'Trebuchet MS',Verdana,sans-serif;color:#e8e2d0;touch-action:none}
 #c{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45) 100%)}
 #red{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(150,0,0,.85));opacity:0}
 #hud{position:fixed;left:10px;top:max(8px,env(safe-area-inset-top));pointer-events:none;text-shadow:0 1px 2px #000}
 #clock{font-size:15px;font-weight:bold;letter-spacing:.5px}
@@ -42,7 +43,7 @@ html,body{margin:0;height:100%;background:#0c0e0c;overflow:hidden;font-family:'T
 #death{background:rgba(60,0,0,.75)}
 #prog{position:fixed;left:50%;top:58%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none;text-shadow:0 1px 2px #000;font-size:12px}#prog.on{display:flex}#prog .pb{width:120px;height:7px;background:rgba(0,0,0,.65);border:1px solid #000}#progB{height:100%;width:0;background:#e0c060}
 </style></head><body>
-<canvas id="c"></canvas><div id="red"></div>
+<canvas id="c"></canvas><div id="vig"></div><div id="red"></div>
 <div id="hud"><div id="clock">Día 1</div><div class="bar"><div id="hpb" style="width:100%"></div></div><div class="bar" style="height:5px"><div id="enb" style="width:100%"></div></div><div id="weap"></div></div>
 <div id="moods"></div><div id="msgs"></div>
 <div id="joyzone"></div><div id="joy"><div id="knob"></div></div>
