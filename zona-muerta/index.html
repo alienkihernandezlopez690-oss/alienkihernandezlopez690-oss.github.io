@@ -23,10 +23,11 @@ html,body{margin:0;height:100%;background:#0c0e0c;overflow:hidden;font-family:'T
 #bAtk{right:max(22px,env(safe-area-inset-right));bottom:30px;width:86px;height:86px;font-size:15px;border-color:rgba(230,80,60,.7)}
 #bAct{right:calc(max(22px,env(safe-area-inset-right)) + 96px);bottom:22px;width:auto;min-width:96px;height:44px;border-radius:22px;font-size:12px;padding:0 12px}
 #bAct.dim{opacity:.45}
-#bRun{right:calc(max(22px,env(safe-area-inset-right)) + 2px);bottom:126px;width:56px;height:56px;font-size:11px}
-#bSneak{right:calc(max(22px,env(safe-area-inset-right)) + 66px);bottom:104px;width:56px;height:56px;font-size:11px}
-#bInv{right:calc(max(22px,env(safe-area-inset-right)) + 130px);bottom:80px;width:56px;height:56px;font-size:22px}
-#bFlash{right:calc(max(22px,env(safe-area-inset-right)) + 194px);bottom:70px;width:48px;height:48px;font-size:20px}
+#bShove{right:calc(max(22px,env(safe-area-inset-right)) + 92px);bottom:72px;width:58px;height:58px;font-size:10px;border-color:rgba(230,170,60,.7)}
+#bRun{right:calc(max(22px,env(safe-area-inset-right)) + 2px);bottom:124px;width:56px;height:56px;font-size:11px}
+#bSneak{right:calc(max(22px,env(safe-area-inset-right)) + 64px);bottom:136px;width:56px;height:56px;font-size:11px}
+#bInv{right:calc(max(22px,env(safe-area-inset-right)) + 158px);bottom:80px;width:56px;height:56px;font-size:22px}
+#bFlash{right:calc(max(22px,env(safe-area-inset-right)) + 222px);bottom:80px;width:48px;height:48px;font-size:20px}
 #bMenu{right:58px;top:max(8px,env(safe-area-inset-top));width:40px;height:40px;border-radius:8px;font-size:18px}
 #bZin,#bZout{left:10px;width:36px;height:36px;border-radius:8px;font-size:18px}#bZin{top:100px}#bZout{top:142px}
 #inv{position:fixed;inset:6% 4%;background:rgba(18,18,16,.94);border:2px solid #6a6050;border-radius:8px;display:none;padding:10px;gap:10px}
@@ -47,7 +48,7 @@ html,body{margin:0;height:100%;background:#0c0e0c;overflow:hidden;font-family:'T
 <div id="hud"><div id="clock">Día 1</div><div class="bar"><div id="hpb" style="width:100%"></div></div><div class="bar" style="height:5px"><div id="enb" style="width:100%"></div></div><div id="weap"></div></div>
 <div id="moods"></div><div id="msgs"></div>
 <div id="joyzone"></div><div id="joy"><div id="knob"></div></div>
-<div class="b" id="bAtk">ATACAR</div><div class="b" id="bAct">—</div><div class="b" id="bRun">CORRER</div><div class="b" id="bSneak">AGACHAR</div><div class="b" id="bInv">🎒</div><div class="b" id="bFlash">🔦</div>
+<div class="b" id="bAtk">ATACAR</div><div class="b" id="bAct">—</div><div class="b" id="bShove">EMPUJAR</div><div class="b" id="bRun">CORRER</div><div class="b" id="bSneak">AGACHAR</div><div class="b" id="bInv">🎒</div><div class="b" id="bFlash">🔦</div>
 <div class="b" id="bMenu">☰</div><div class="b" id="bZin">+</div><div class="b" id="bZout">−</div>
 <div id="inv"><div class="col"><h3><span>Inventario <small id="invW"></small></span><button id="invX" onclick="toggleInv()">Cerrar</button></h3><div class="list" id="invL"></div></div>
 <div class="col" id="lootC"><h3><span id="lootN">Mueble</span><button id="takeAll">Tomar todo</button></h3><div class="list" id="lootL"></div></div></div>
@@ -55,7 +56,7 @@ html,body{margin:0;height:100%;background:#0c0e0c;overflow:hidden;font-family:'T
 <div id="fade"><span id="fadeT"></span></div>
 <div class="ov" id="menu"><h1>PAUSA</h1><button id="mResume">Continuar</button><button id="mPix">Píxeles</button><button id="mShadow">Sombras</button><button id="mMute">Sonido</button><button id="mNew">Partida nueva</button><p style="opacity:.6;font-size:12px">La partida se guarda sola</p></div>
 <div class="ov" id="death"><h1>ESTÁS MUERTO</h1><p id="dTxt"></p><button id="dNew">Intentar de nuevo</button></div>
-<div class="ov" id="intro"><h1>ZONA MUERTA</h1><p>Así es como moriste.<br><br>El pueblo cayó hace dos días. Busca comida y agua en las casas, venda tus heridas, barrica ventanas y no hagas ruido: los zombis oyen todo. Una mordida es el final.</p><p style="opacity:.75;font-size:12px">Joystick izquierdo o toca el suelo para caminar · toca puertas, muebles y camas para usarlos · toca un zombi cercano o ATACAR para golpear</p><button id="introGo">Sobrevivir</button></div>
+<div class="ov" id="intro"><h1>ZONA MUERTA</h1><p>Así es como moriste.<br><br>El pueblo cayó hace dos días. Busca comida y agua en las casas, venda tus heridas, barrica ventanas y no hagas ruido: los zombis oyen todo. Una mordida es el final.</p><p style="opacity:.75;font-size:12px">Joystick izquierdo o toca el suelo para caminar · toca puertas, muebles y camas para usarlos · toca un zombi cercano o ATACAR para golpear · EMPUJAR para quitártelos de encima</p><button id="introGo">Sobrevivir</button></div>
 <div id="load"><h1>ZONA MUERTA</h1><div id="loadT">Cargando...</div></div>
 <script src="three_z.js"></script><script src="game.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>

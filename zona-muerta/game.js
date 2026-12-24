@@ -74,7 +74,7 @@ function makeDoor(hx,hz,ry,w,house,model){const g=new T.Group();g.position.set(h
  DOORS.push(D);return D}
 const tmpV=new T.Vector3();
 async function putModel(n,x,z,ry=0,s=FS,o={}){const gl=await gltf(n);if(!gl)return null;const m=gl.scene.clone(true);m.scale.setScalar(s);m.rotation.y=ry;m.position.set(x,o.y||0,z);
- m.userData.static=true;m.traverse(k=>{if(k.isMesh){k.castShadow=o.cast!==false;k.receiveShadow=true;if(o.dirty&&!k.material.userData.dirty){k.material=k.material.clone();k.material.color.multiplyScalar(0.72);k.material.userData.dirty=true}if(!k.material.userData.fixed){k.material.roughness=0.85;k.material.metalness=0;k.material.userData.fixed=true}}});S.add(m);
+ m.userData.static=true;m.traverse(k=>{if(k.isMesh){k.castShadow=o.cast!==false;k.receiveShadow=true;if(o.dirty&&!k.material.userData.dirty){k.material=k.material.clone();k.material.color.multiplyScalar(0.78);if(o.tint)k.material.color.multiply(new T.Color(o.tint));k.material.userData.dirty=true}if(!k.material.userData.fixed){k.material.roughness=0.85;k.material.metalness=0;k.material.userData.fixed=true}}});S.add(m);
  if(o.col!==false){m.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(m);if(o.trunk){BOXES.push({x0:x-o.trunk,z0:z-o.trunk,x1:x+o.trunk,z1:z+o.trunk})}else if(bb.max.y-bb.min.y>0.25)BOXES.push({x0:bb.min.x+0.05,z0:bb.min.z+0.05,x1:bb.max.x-0.05,z1:bb.max.z-0.05,obj:m})}
  return m}
 // house templates (local: x -w/2..w/2, z back -d/2 .. front +d/2)
@@ -142,14 +142,14 @@ async function buildWorld(){initMats();buildGround();
  for(let i=0;i<120;i++){const x=rnd(MAPX0,MAPX1),z=rnd(MAPZ0,MAPZ1);if(blockedArea(x,z,0.6))continue;PRM.push(putModel(Math.random()<0.7?'Grass_Short.glb':'Grass.glb',x,z,rnd(0,6),Math.random()<0.7?1.2:0.55,{col:false,cast:false}))}
 
  // abandoned cars, cones, boxes
- const carN=['sedan','suv','van','hatchback-sports','taxi','truck','delivery'];
+ const carN=['sedan','sedan','suv','van','hatchback-sports','taxi','truck','delivery','sedan-sports','suv-luxury','sedan','suv'];const CARCOL=[0xffffff,0xff9a8a,0x9ab0ff,0xb8b8b8,0xf2dca8,0x8a8a8a,0xa8d0a0,0xffffff];
  const parked=[[-40,9.4],[-31,14.6],[-19,9.3],[-8,14.7],[3,9.4],[14,14.6],[33,9.3],[41,14.6],[24.1,-8],[23.2,-24]];
- for(const [x,z] of parked){const along=Math.abs(x-24)>2;const ry=along?(Math.random()<0.5?Math.PI/2:-Math.PI/2)+rnd(-0.15,0.15):rnd(-0.2,0.2);PRM.push(putModel('car_'+pick(carN)+'.glb',x,z,ry,1.75,{dirty:true}))}
- PRM.push(putModel('car_police.glb',9,11.8,0.9,1.75,{dirty:true}));PRM.push(putModel('car_ambulance.glb',11.5,13,2.6,1.75,{dirty:true}));
+ for(const [x,z] of parked){const along=Math.abs(x-24)>2;const ry=along?(Math.random()<0.5?Math.PI/2:-Math.PI/2)+rnd(-0.15,0.15):rnd(-0.2,0.2);PRM.push(putModel('car_'+pick(carN)+'.glb',x,z,ry,1.5,{dirty:true,tint:pick(CARCOL)}))}
+ PRM.push(putModel('car_police.glb',9,11.8,0.9,1.5,{dirty:true}));PRM.push(putModel('car_garbage-truck.glb',-24,13.5,Math.PI/2+0.08,1.5,{dirty:true}));PRM.push(putModel('car_firetruck.glb',24.5,-16,0.12,1.5,{dirty:true}));PRM.push(putModel('car_ambulance.glb',11.5,13,2.6,1.5,{dirty:true}));
  for(const [x,z] of [[7.5,10],[8.2,13.9],[13.4,10.6],[6.6,12.5]])PRM.push(putModel('car_cone.glb',x,z,rnd(0,6),1.3,{col:false}));
  for(const h of HOUSES){if(h.t.store)continue;for(let i=0;i<2;i++){const sx=h.flip?-1:1;const x=h.x1+0.5,z=h.cz+sx*rnd(-2,0);if(Math.random()<0.6)PRM.push(putModel('car_box.glb',x+rnd(0,0.4),z,rnd(0,6),0.8))}}
  // driveway cars beside some houses
- for(const h of HOUSES){if(h.t.store||h.cz<-5||Math.random()<0.45)continue;const x=h.x0-1.6,z=h.flip?h.z0-1:h.z1+0.3;if(blockedArea(x,z,0)&&false)continue;PRM.push(putModel('car_'+pick(carN)+'.glb',x,z,(h.flip?Math.PI:0)+rnd(-0.1,0.1),1.75,{dirty:true}))}
+ for(const h of HOUSES){if(h.t.store||h.cz<-5||Math.random()<0.45)continue;const x=h.x0-1.6,z=h.flip?h.z0-1:h.z1+0.3;if(blockedArea(x,z,0)&&false)continue;PRM.push(putModel('car_'+pick(carN)+'.glb',x,z,(h.flip?Math.PI:0)+rnd(-0.1,0.1),1.5,{dirty:true,tint:pick(CARCOL)}))}
  // picket fences in front yards
  const fenceM=new T.MeshStandardMaterial({color:0xe6e2d6,roughness:0.8});
  for(const h of HOUSES){if(h.t.store||h.cz<-5)continue;const fz=h.flip?h.z0-1.2:h.z1+1.6;const d=h.doors.find(d=>!d.inner&&(h.flip?d.z<h.cz:d.z>h.cz));const gx=d?(d.x+d.bx)/2:h.cx;
@@ -222,10 +222,10 @@ const IT={
  rag:{n:'Trapo',w:0.1,t:'med',ic:'🧻',rag:1},
  pills:{n:'Analgésicos',w:0.1,t:'med',ic:'💊'},
  antib:{n:'Antibióticos',w:0.1,t:'med',ic:'💉'},
- knife:{n:'Cuchillo de cocina',w:0.6,t:'weap',dmg:0.45,rng:1.1,spd:0.55,dur:15,ic:'🔪'},
- hammer:{n:'Martillo',w:1,t:'weap',dmg:0.55,rng:1.2,spd:0.8,dur:30,tool:1,ic:'🔨'},
- bat:{n:'Bate de béisbol',w:1.5,t:'weap',dmg:0.75,rng:1.5,spd:0.95,dur:40,ic:'🏏'},
- pan:{n:'Sartén',w:1.5,t:'weap',dmg:0.6,rng:1.2,spd:0.9,dur:25,ic:'🍳'},
+ knife:{n:'Cuchillo de cocina',w:0.6,t:'weap',dmg:0.45,rng:1.1,spd:0.55,dur:15,ic:'🔪',push:0,kd:0.08},
+ hammer:{n:'Martillo',w:1,t:'weap',dmg:0.55,rng:1.2,spd:0.8,dur:30,tool:1,ic:'🔨',push:0.6,kd:0.3},
+ bat:{n:'Bate de béisbol',w:1.5,t:'weap',dmg:0.75,rng:1.5,spd:0.95,dur:40,ic:'🏏',push:1.2,kd:0.45},
+ pan:{n:'Sartén',w:1.5,t:'weap',dmg:0.6,rng:1.2,spd:0.9,dur:25,ic:'🍳',push:1.0,kd:0.4},
  pistol:{n:'Pistola',w:1,t:'gun',dmg:2,rng:9,spd:0.6,ic:'🔫'},
  ammo:{n:'Balas (x6)',w:0.1,t:'ammo',ic:'🟡'},
  plank:{n:'Tabla',w:2.5,t:'mat',ic:'🪵'},
@@ -396,9 +396,15 @@ function meleeHit(){const w=P.atkW;const d=w&&G.inv.includes(w)?IT[w.id]:{dmg:0.
  const cand=Z.filter(z=>!z.dead).map(z=>({z,d:Math.hypot(z.x-P.x,z.z-P.z)})).filter(o=>o.d<d.rng+0.3).sort((a,b)=>a.d-b.d);
  for(const {z,d:dd} of cand){const ax=(z.x-P.x)/(dd||1),az=(z.z-P.z)/(dd||1);if(ax*fx+az*fz<0.35&&dd>0.6)continue;if(!los(P.x,P.z,z.x,z.z,false))continue;
   let dmg=d.dmg*rnd(0.8,1.25)*(1-G.pan*0.35)*(G.end<0.2?0.6:1);if(z.state==='down')dmg*=2.2;z.hp-=dmg;hits++;sfx('hit');bloodFx(z.x,z.z);noise(P.x,P.z,8);
-  if(z.hp<=0)killZombie(z);else if(z.state!=='down'){if(Math.random()<(w?0.35:0.25)){knockdown(z,rnd(2,3.5))}else{z.stag=0.55;z.kx=fx*0.5;z.kz=fz*0.5;z.state='chase';z.tgt={x:P.x,z:P.z};z.mem=8}}
+  const push=d.push!==undefined?d.push:0.4,kd=d.kd!==undefined?d.kd:0.25;
+  if(z.hp<=0){if(push>0.3){z.x+=fx*push*0.5;z.z+=fz*push*0.5;collide(z,0.28,'z')}killZombie(z)}else if(z.state!=='down'){if(Math.random()<kd){z.x+=fx*push*0.4;z.z+=fz*push*0.4;collide(z,0.28,'z');knockdown(z,rnd(2,3.5))}else{z.stag=push>0?0.6:0.25;z.kx=fx*push*0.55;z.kz=fz*push*0.55;z.state='chase';z.tgt={x:P.x,z:P.z};z.mem=8}}
   if(hits>=(w&&w.id==='bat'?2:1))break}
  if(hits&&w&&w.dur!==undefined){w.dur-=hits;if(w.dur<=0){msg(IT[w.id].n+' se rompió');const i=G.inv.indexOf(w);G.inv.splice(i,1);G.wp=null;updBat()}}}
+function playerShove(){if(G.dead||G.sleeping||P.state==='attack'||P.state==='hit')return;if(G.act)cancelTimed();P.goto=null;if(G.end<0.05){msg('Estás agotado');return}
+ let best=null,bd=2.0;for(const z of Z){if(z.dead||z.state==='down')continue;const dd=Math.hypot(z.x-P.x,z.z-P.z);if(dd<bd&&los(P.x,P.z,z.x,z.z,false)){bd=dd;best=z}}if(best)P.ry=Math.atan2(best.x-P.x,best.z-P.z);
+ P.state='attack';P.atkT=0.55;P.hitDone=true;playP('hit',0.05,1.6);G.end=Math.max(0,G.end-0.05);sfx('swing');noise(P.x,P.z,4);
+ const fx=Math.sin(P.ry),fz=Math.cos(P.ry);setTimeout(()=>{let n=0;for(const z of Z){if(z.dead||z.state==='down')continue;const dx=z.x-P.x,dz=z.z-P.z,dd=Math.hypot(dx,dz);if(dd>1.25)continue;if((dx*fx+dz*fz)/(dd||1)<0.3&&dd>0.5)continue;n++;
+   if(z.state==='attack'){z.state='chase'}if(Math.random()<(G.end<0.2?0.25:0.5)){z.x+=fx*0.6;z.z+=fz*0.6;collide(z,0.28,'z');knockdown(z,rnd(1.6,2.6))}else{z.stag=0.7;z.kx=fx*0.8;z.kz=fz*0.8}z.tgt={x:P.x,z:P.z};z.mem=8;if(n>=2)break}if(n)sfx('hit')},160)}
 function updBat(){if(P.batObj)P.batObj.visible=!!(equipped()&&equipped().id==='bat')}
 
 // ---------- audio ----------
@@ -418,7 +424,7 @@ let redT=0;function flashRed(v){redT=v;$('red').style.opacity=v}
 // ---------- messages ----------
 function msg(t){const d=document.createElement('div');d.className='msg';d.textContent=t;$('msgs').prepend(d);setTimeout(()=>d.classList.add('out'),2600);setTimeout(()=>d.remove(),3200);while($('msgs').children.length>4)$('msgs').lastChild.remove()}
 // ---------- input ----------
-const K={};addEventListener('keydown',e=>{K[e.code]=true;audio();if(e.code==='Space')playerAttack();if(e.code==='KeyE')doAction();if(e.code==='KeyI'||e.code==='Tab'){e.preventDefault();toggleInv()}if(e.code==='KeyC')P.sneak=!P.sneak;if(e.code==='KeyF')toggleFlash();if(e.code==='Escape')toggleMenu()});
+const K={};addEventListener('keydown',e=>{K[e.code]=true;audio();if(e.code==='Space')playerAttack();if(e.code==='KeyE')doAction();if(e.code==='KeyI'||e.code==='Tab'){e.preventDefault();toggleInv()}if(e.code==='KeyC')P.sneak=!P.sneak;if(e.code==='KeyQ')playerShove();if(e.code==='KeyF')toggleFlash();if(e.code==='Escape')toggleMenu()});
 addEventListener('keyup',e=>{K[e.code]=false});
 const JOY={id:null,x:0,y:0,cx:0,cy:0,on:false};const jb=$('joy'),jk=$('knob');
 function joyStart(e){audio();const t=e.changedTouches?e.changedTouches[0]:e;JOY.id=t.identifier??'m';JOY.on=true;JOY.cx=t.clientX;JOY.cy=t.clientY;jb.style.left=(t.clientX-60)+'px';jb.style.top=(t.clientY-60)+'px';jb.classList.add('on');joyMove(e);e.preventDefault()}
@@ -427,7 +433,7 @@ function joyEnd(e){const ts=e.changedTouches?[...e.changedTouches]:[e];for(const
 const jz=$('joyzone');jz.addEventListener('touchstart',joyStart,{passive:false});jz.addEventListener('touchmove',joyMove,{passive:false});jz.addEventListener('touchend',joyEnd);jz.addEventListener('touchcancel',joyEnd);
 jz.addEventListener('mousedown',joyStart);addEventListener('mousemove',e=>{if(JOY.on&&JOY.id==='m')joyMove(e)});addEventListener('mouseup',e=>{if(JOY.id==='m')joyEnd(e)});
 function btn(id,fn){const b=$(id);const h=e=>{e.preventDefault();e.stopPropagation();audio();fn()};b.addEventListener('touchstart',h,{passive:false});b.addEventListener('mousedown',h)}
-btn('bAtk',()=>playerAttack());btn('bAct',()=>doAction());btn('bInv',()=>toggleInv());btn('bSneak',()=>{P.sneak=!P.sneak;$('bSneak').classList.toggle('on',P.sneak)});btn('bRun',()=>{P.runT=!P.runT;$('bRun').classList.toggle('on',P.runT)});
+btn('bAtk',()=>playerAttack());btn('bShove',()=>playerShove());btn('bAct',()=>doAction());btn('bInv',()=>toggleInv());btn('bSneak',()=>{P.sneak=!P.sneak;$('bSneak').classList.toggle('on',P.sneak)});btn('bRun',()=>{P.runT=!P.runT;$('bRun').classList.toggle('on',P.runT)});
 btn('bMenu',()=>toggleMenu());btn('bFlash',()=>toggleFlash());btn('bZin',()=>{OPT.zoom=Math.min(1.8,OPT.zoom+0.2);SS('opt',OPT);resize()});btn('bZout',()=>{OPT.zoom=Math.max(0.6,OPT.zoom-0.2);SS('opt',OPT);resize()});
 function toggleFlash(){if(!G.inv.some(i=>i.id==='flash')){msg('No tienes linterna');return}G.flashOn=!G.flashOn;sfx('click');$('bFlash').classList.toggle('on',G.flashOn)}
 // ---------- context action ----------
