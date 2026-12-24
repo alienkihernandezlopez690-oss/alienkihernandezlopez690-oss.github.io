@@ -5,17 +5,18 @@ const QS=new URLSearchParams(location.search);const DEMO=QS.has('demo');
 const isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
 const LS=(k,d)=>{try{const v=localStorage.getItem('zb_'+k);return v?JSON.parse(v):d}catch(e){return d}};
 const SS=(k,v)=>{try{localStorage.setItem('zb_'+k,JSON.stringify(v))}catch(e){}};
-let OPT=LS('opt',{pix:isMobile?2:1.5,zoom:1,shadows:true,music:true});
+let OPT=LS('opt2',{pix:0,zoom:1,shadows:true,day:60});if(OPT.day===undefined)OPT.day=60;// pix 0 = suave
+const SS_OPT=()=>SS('opt2',OPT);
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 const pick=a=>a[(Math.random()*a.length)|0];
 // renderer
-const cv=$('c');const R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:DEMO});
+const cv=$('c');const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:DEMO});
 R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.2;
 R.shadowMap.enabled=OPT.shadows;R.shadowMap.type=T.PCFSoftShadowMap;
 const S=new T.Scene();S.background=new T.Color(0x0c0e0c);S.fog=new T.Fog(0x0c0e0c,60,90);
 const PITCH=0.6155,CAMD=60;let VH=11;
 const cam=new T.OrthographicCamera(-1,1,1,-1,-50,200);
-function resize(){R.setPixelRatio(1/OPT.pix);R.setSize(innerWidth,innerHeight,false);const asp=innerWidth/innerHeight;const vh=VH/OPT.zoom;cam.left=-vh*asp/2;cam.right=vh*asp/2;cam.top=vh/2;cam.bottom=-vh/2;cam.updateProjectionMatrix()}
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,isMobile?1.75:2);R.setPixelRatio(OPT.pix?1/OPT.pix:dpr);cv.style.imageRendering=OPT.pix?'pixelated':'auto';R.setSize(innerWidth,innerHeight,false);const asp=innerWidth/innerHeight;const vh=VH/OPT.zoom;cam.left=-vh*asp/2;cam.right=vh*asp/2;cam.top=vh/2;cam.bottom=-vh/2;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);
 const camOff=new T.Vector3(Math.cos(PITCH)*Math.SQRT1_2,Math.sin(PITCH),Math.cos(PITCH)*Math.SQRT1_2).multiplyScalar(CAMD);
 const hemi=new T.HemisphereLight(0xdfe6ff,0x3a3020,1.1);S.add(hemi);
@@ -374,7 +375,7 @@ function playerHit(z){if(G.dead)return;const near=Z.filter(o=>!o.dead&&o.state!=
  // defense: facing attacker while not attacking
  let r=Math.random();const bite=0.12+0.08*(near-1),lac=0.3;let w;if(r<bite)w='bite';else if(r<bite+lac)w='lac';else w='scratch';
  if(Math.random()<0.25&&near<2){msg('¡Esquivaste el ataque!');return}
- const dmg={scratch:0.07,lac:0.12,bite:0.2}[w];G.hp-=dmg;G.pan=Math.min(1,G.pan+0.25);
+ const dmg={scratch:0.07,lac:0.12,bite:0.2}[w];G.hp-=dmg;G.pan=Math.min(1,G.pan+0.1*desens());
  const bleeds=w!=='scratch'||Math.random()<0.4;G.wounds.push({k:w,bleed:bleeds,t:0});
  const infP={scratch:0.07,lac:0.25,bite:1}[w];if(Math.random()<infP&&!G.inf){G.inf=true;G.infT=rnd(36,60)*60}
  msg({scratch:'Te han arañado',lac:'Te han hecho una laceración',bite:'¡TE HAN MORDIDO!'}[w]);sfx('hurt');flashRed(w==='bite'?0.8:0.45);
@@ -391,20 +392,21 @@ function playerAttack(){if(G.dead||G.sleeping||P.state==='attack'||P.state==='hi
  if(d.t==='gun'){if(!w.ammo){const am=G.inv.findIndex(i=>i.id==='ammo');if(am>=0){w.ammo=6;G.inv[am].n-=6;if(G.inv[am].n<=0)G.inv.splice(am,1);msg('Recargando...');sfx('reload');P.atkT=1;P.state='attack';playP('aim_pistol_loop',0.1);return}msg('Sin balas');sfx('click');return}
   w.ammo--;P.state='attack';P.atkT=0.55;playP('shoot_pistol_loop',0.05);sfx('gun');noise(P.x,P.z,38);G.pan=Math.min(1,G.pan+0.05);muzzle();
   if(best&&bd<d.rng&&Math.random()<0.75-G.pan*0.3){best.hp-=d.dmg;if(best.hp<=0)killZombie(best);else{best.stag=0.5;best.kx=Math.sin(P.ry)*0.5;best.kz=Math.cos(P.ry)*0.5}}return}
- P.state='attack';P.atkT=d.spd*(G.end<0.3?1.4:1)+0.15;P.hitDone=false;P.atkW=w;playP('melee_swing',0.06,0.95/(d.spd||0.9));G.end=Math.max(0,G.end-0.06);noise(P.x,P.z,5);sfx('swing')}
+ P.state='attack';P.atkT=d.spd*(G.end<0.3?1.4:1)+0.15;P.hitDone=false;P.atkW=w;playP('melee_swing',0.06,0.95/(d.spd||0.9));G.end=Math.max(0,G.end-(w?0.022*IT[w.id].w:0.015));noise(P.x,P.z,5);sfx('swing')}
 function meleeHit(){const w=P.atkW;const d=w&&G.inv.includes(w)?IT[w.id]:{dmg:0.12,rng:1.0};let hits=0;const fx=Math.sin(P.ry),fz=Math.cos(P.ry);
  const cand=Z.filter(z=>!z.dead).map(z=>({z,d:Math.hypot(z.x-P.x,z.z-P.z)})).filter(o=>o.d<d.rng+0.3).sort((a,b)=>a.d-b.d);
  for(const {z,d:dd} of cand){const ax=(z.x-P.x)/(dd||1),az=(z.z-P.z)/(dd||1);if(ax*fx+az*fz<0.35&&dd>0.6)continue;if(!los(P.x,P.z,z.x,z.z,false))continue;
-  let dmg=d.dmg*rnd(0.8,1.25)*(1-G.pan*0.35)*(G.end<0.2?0.6:1);if(z.state==='down')dmg*=2.2;z.hp-=dmg;hits++;sfx('hit');bloodFx(z.x,z.z);noise(P.x,P.z,8);
+  let dmg=d.dmg*rnd(0.8,1.25)*(1-G.pan*0.4)*(G.end<0.1?0.5:G.end<0.25?0.7:G.end<0.5?0.85:1)*(G.fat>0.8?0.8:1);if(z.state==='down')dmg*=2.2;z.hp-=dmg;hits++;sfx('hit');bloodFx(z.x,z.z);noise(P.x,P.z,8);
   const push=d.push!==undefined?d.push:0.4,kd=d.kd!==undefined?d.kd:0.25;
   if(z.hp<=0){if(push>0.3){z.x+=fx*push*0.5;z.z+=fz*push*0.5;collide(z,0.28,'z')}killZombie(z)}else if(z.state!=='down'){if(Math.random()<kd){z.x+=fx*push*0.4;z.z+=fz*push*0.4;collide(z,0.28,'z');knockdown(z,rnd(2,3.5))}else{z.stag=push>0?0.6:0.25;z.kx=fx*push*0.55;z.kz=fz*push*0.55;z.state='chase';z.tgt={x:P.x,z:P.z};z.mem=8}}
   if(hits>=(w&&w.id==='bat'?2:1))break}
  if(hits&&w&&w.dur!==undefined){w.dur-=hits;if(w.dur<=0){msg(IT[w.id].n+' se rompió');const i=G.inv.indexOf(w);G.inv.splice(i,1);G.wp=null;updBat()}}}
 function playerShove(){if(G.dead||G.sleeping||P.state==='attack'||P.state==='hit')return;if(G.act)cancelTimed();P.goto=null;if(G.end<0.05){msg('Estás agotado');return}
  let best=null,bd=2.0;for(const z of Z){if(z.dead||z.state==='down')continue;const dd=Math.hypot(z.x-P.x,z.z-P.z);if(dd<bd&&los(P.x,P.z,z.x,z.z,false)){bd=dd;best=z}}if(best)P.ry=Math.atan2(best.x-P.x,best.z-P.z);
- P.state='attack';P.atkT=0.55;P.hitDone=true;playP('hit',0.05,1.6);G.end=Math.max(0,G.end-0.05);sfx('swing');noise(P.x,P.z,4);
+ P.state='attack';P.atkT=0.55;P.hitDone=true;playP('hit',0.05,1.6);G.end=Math.max(0,G.end-0.02);sfx('swing');noise(P.x,P.z,4);
  const fx=Math.sin(P.ry),fz=Math.cos(P.ry);setTimeout(()=>{let n=0;for(const z of Z){if(z.dead||z.state==='down')continue;const dx=z.x-P.x,dz=z.z-P.z,dd=Math.hypot(dx,dz);if(dd>1.25)continue;if((dx*fx+dz*fz)/(dd||1)<0.3&&dd>0.5)continue;n++;
    if(z.state==='attack'){z.state='chase'}if(Math.random()<(G.end<0.2?0.25:0.5)){z.x+=fx*0.6;z.z+=fz*0.6;collide(z,0.28,'z');knockdown(z,rnd(1.6,2.6))}else{z.stag=0.7;z.kx=fx*0.8;z.kz=fz*0.8}z.tgt={x:P.x,z:P.z};z.mem=8;if(n>=2)break}if(n)sfx('hit')},160)}
+function desens(){return Math.max(0.15,1-G.kills/120)}
 function updBat(){if(P.batObj)P.batObj.visible=!!(equipped()&&equipped().id==='bat')}
 
 // ---------- audio ----------
@@ -434,7 +436,7 @@ const jz=$('joyzone');jz.addEventListener('touchstart',joyStart,{passive:false})
 jz.addEventListener('mousedown',joyStart);addEventListener('mousemove',e=>{if(JOY.on&&JOY.id==='m')joyMove(e)});addEventListener('mouseup',e=>{if(JOY.id==='m')joyEnd(e)});
 function btn(id,fn){const b=$(id);const h=e=>{e.preventDefault();e.stopPropagation();audio();fn()};b.addEventListener('touchstart',h,{passive:false});b.addEventListener('mousedown',h)}
 btn('bAtk',()=>playerAttack());btn('bShove',()=>playerShove());btn('bAct',()=>doAction());btn('bInv',()=>toggleInv());btn('bSneak',()=>{P.sneak=!P.sneak;$('bSneak').classList.toggle('on',P.sneak)});btn('bRun',()=>{P.runT=!P.runT;$('bRun').classList.toggle('on',P.runT)});
-btn('bMenu',()=>toggleMenu());btn('bFlash',()=>toggleFlash());btn('bZin',()=>{OPT.zoom=Math.min(1.8,OPT.zoom+0.2);SS('opt',OPT);resize()});btn('bZout',()=>{OPT.zoom=Math.max(0.6,OPT.zoom-0.2);SS('opt',OPT);resize()});
+btn('bMenu',()=>toggleMenu());btn('bFlash',()=>toggleFlash());btn('bZin',()=>{OPT.zoom=Math.min(1.8,OPT.zoom+0.2);SS_OPT();resize()});btn('bZout',()=>{OPT.zoom=Math.max(0.6,OPT.zoom-0.2);SS_OPT();resize()});
 function toggleFlash(){if(!G.inv.some(i=>i.id==='flash')){msg('No tienes linterna');return}G.flashOn=!G.flashOn;sfx('click');$('bFlash').classList.toggle('on',G.flashOn)}
 // ---------- context action ----------
 function allTargets(){const L=[];const hasBarr=G.inv.some(i=>i.id==='hammer')&&G.inv.some(i=>i.id==='plank')&&G.inv.some(i=>i.id==='nails');
@@ -517,11 +519,14 @@ function wake(t){G.sleeping=false;$('fade').classList.remove('on');msg(t)}
 // ---------- menu ----------
 function toggleMenu(){const m=$('menu');m.classList.toggle('on');PAUSED=m.classList.contains('on');if(PAUSED&&G&&!G.dead)saveGame()}
 $('mResume').onclick=()=>toggleMenu();$('mNew').onclick=()=>{if(confirm('¿Empezar una partida nueva? Se pierde la actual.')){SS('save',null);location.reload()}};
-$('mPix').onclick=()=>{const v=[1,1.5,2,2.5,3];OPT.pix=v[(v.indexOf(OPT.pix)+1)%v.length];SS('opt',OPT);resize();updMenu()};
-$('mShadow').onclick=()=>{OPT.shadows=!OPT.shadows;SS('opt',OPT);updMenu();msg('Se aplica al reiniciar')};$('mMute').onclick=()=>{OPT.mute=!OPT.mute;SS('opt',OPT);updMenu()};
-function updMenu(){$('mPix').textContent='Píxeles: '+({1:'finos',1.5:'normal',2:'retro',2.5:'muy retro',3:'máximo'}[OPT.pix]||OPT.pix);$('mShadow').textContent='Sombras: '+(OPT.shadows?'sí':'no');$('mMute').textContent='Sonido: '+(OPT.mute?'no':'sí')}
+$('mPix').onclick=()=>{const v=[0,1,1.5,2,3];OPT.pix=v[(v.indexOf(OPT.pix)+1)%v.length];SS_OPT();resize();updMenu()};
+$('mDay').onclick=()=>{const v=[30,60,120,180];OPT.day=v[(v.indexOf(OPT.day)+1)%v.length];SS_OPT();updMenu()};
+$('mShadow').onclick=()=>{OPT.shadows=!OPT.shadows;SS_OPT();updMenu();msg('Se aplica al reiniciar')};$('mMute').onclick=()=>{OPT.mute=!OPT.mute;SS_OPT();updMenu()};
+function updMenu(){$('mPix').textContent='Imagen: '+({0:'suave (HD)',1:'normal',1.5:'rápida',2:'retro',3:'muy retro'}[OPT.pix]);$('mDay').textContent='Duración del día: '+({30:'30 min',60:'1 hora (original)',120:'2 horas',180:'3 horas'}[OPT.day]);$('mShadow').textContent='Sombras: '+(OPT.shadows?'sí':'no');$('mMute').textContent='Sonido: '+(OPT.mute?'no':'sí')}
 function showDeath(){$('death').classList.add('on');const days=Math.floor((G.min-9*60)/1440);const hrs=Math.floor(((G.min-9*60)%1440)/60);$('dTxt').innerHTML=`${G.deathCause}<br>Sobreviviste ${days} días y ${hrs} horas<br>Zombis eliminados: ${G.kills}`}
 $('dNew').onclick=()=>{SS('save',null);location.reload()};
+
+$('moods').addEventListener('click',e=>{const d=e.target.closest('.md');if(d&&d.dataset.n)msg(d.dataset.n)});
 
 // ---------- time / light ----------
 let PAUSED=false;
@@ -542,18 +547,27 @@ function updLight(){const k=dayLight();const h=hour();const dusk=(h>5&&h<8)||(h>
  const fl=G.flashOn&&G.inv.some(i=>i.id==='flash');flash.intensity=fl?(18*(1-k*0.8)):0;flash.position.set(P.x+Math.sin(P.ry)*0.2,1.5,P.z+Math.cos(P.ry)*0.2);flash.target.position.set(P.x+Math.sin(P.ry)*6,0,P.z+Math.cos(P.ry)*6)}
 // ---------- stats ----------
 function simWounds(mins){for(const w of G.wounds){w.t+=mins;if(w.bleed)G.hp-=0.0009*mins*(w.k==='bite'?1.4:1)}G.wounds=G.wounds.filter(w=>w.t<(w.k==='scratch'?600:w.k==='lac'?1800:3000)||w.bleed)}
-function updStats(dt){const mins=dt;// 1 s = 1 game minute
- G.min+=mins;G.day=1+Math.floor((G.min-9*60+9*60)/1440);
- const run=P.moving&&P.running;G.hun=Math.min(1,G.hun+mins/2880);G.thi=Math.min(1,G.thi+mins/(run?1100:1700));G.fat=Math.min(1,G.fat+mins/(run?800:1080));
- G.end=clamp(G.end+(run?-0.09*dt:(P.state==='attack'?0:0.05*dt*(P.moving?0.6:1))),0,1);
+function tScale(){return 1440/OPT.day/60}// game minutes per real second
+const MOOD_LV={hun:[0.15,0.25,0.45,0.7],thi:[0.12,0.25,0.7,0.84],fat:[0.6,0.7,0.8,0.9],pan:[0.1,0.3,0.55,0.8]};
+function lvl(k,v){const a=MOOD_LV[k];let l=0;for(let i=0;i<4;i++)if(v>=a[i])l=i+1;return l}
+function endLvl(){const e=G.end;return e<0.1?4:e<0.25?3:e<0.5?2:e<0.75?1:0}
+let seenSet=new Set();
+function updStats(dt,mins){if(mins===undefined)mins=dt*tScale();
+ G.min+=mins;G.day=1+Math.floor(G.min/1440);
+ const act=P.moving&&P.running;
+ // hunger: ~0.15 every 5-6 h; thirst faster; fatigue: drowsy after ~16 h awake
+ G.hun=Math.min(1,G.hun+mins/(act?1500:2100)*(1));G.thi=Math.min(1,G.thi+mins/(act?1000:1500));G.fat=Math.min(1,G.fat+mins/(act?1000:1600));
+ // endurance (real seconds): jog drains slowly, sprint fast, rest regenerates
+ if(dt>0){let de;if(act&&P.sprint)de=-0.045;else if(act)de=-0.009;else if(P.state==='attack')de=0;else de=(P.moving?0.012:0.024)*(G.fat>0.8?0.6:1)*(G.hun>0.45||G.thi>0.7?0.6:1);G.end=clamp(G.end+de*dt,0,1)}
  simWounds(mins);
- if(G.hun>0.9)G.hp-=0.0006*mins;if(G.thi>0.9)G.hp-=0.0009*mins;if(G.fat>0.98)G.hp-=0.0002*mins;
- const bleeding=G.wounds.some(w=>w.bleed);if(!bleeding&&G.hun<0.7&&G.thi<0.7&&!G.inf)G.hp=Math.min(1,G.hp+0.00035*mins);
- if(G.inf){G.infT-=mins;if(G.infT<0)G.hp-=0.0025*mins;}
- // panic
- const seen=Z.filter(z=>!z.dead&&z.state==='chase'&&Math.hypot(z.x-P.x,z.z-P.z)<10).length;G.pan=clamp(G.pan+(seen?0.03*seen*dt:-0.02*dt),0,1);
+ if(G.hun>0.7)G.hp-=0.00025*mins*(G.hun>0.9?2:1);if(G.thi>0.84)G.hp-=0.0005*mins*(G.thi>0.95?2:1);
+ const bleeding=G.wounds.some(w=>w.bleed);if(!bleeding&&G.hun<0.45&&G.thi<0.7&&!(G.inf&&G.infT<0))G.hp=Math.min(1,G.hp+0.00012*mins*(G.sleeping?3:1));
+ if(G.inf){G.infT-=mins;if(G.infT<0)G.hp-=0.0012*mins}
+ // panic: spikes when new zombies come into view nearby, desensitizes with kills, decays slowly
+ if(dt>0){const near=Z.filter(z=>!z.dead&&z.state!=='down'&&Math.hypot(z.x-P.x,z.z-P.z)<9&&los(P.x,P.z,z.x,z.z,true));let add=0;const now=G.min;for(const z of near){if(!z.seenAt||now-z.seenAt>20)add+=0.06;z.seenAt=now}
+  G.pan=clamp(G.pan+add*desens()+(near.length?0.0025*Math.min(4,near.length)*dt*desens():-0.006*dt),0,1)}
  // food rot
- if(Math.floor(G.min)%120===0&&!G._rotChk){G._rotChk=true;for(const it of G.inv){const d=IT[it.id];if(d.rot){it.age=(it.age||0)+120;if(it.age>d.rot*1440)it.rotten=true}}}else if(Math.floor(G.min)%120!==0)G._rotChk=false;
+ if(Math.floor(G.min/120)!==G._rk){G._rk=Math.floor(G.min/120);for(const it of G.inv){const d=IT[it.id];if(d.rot){it.age=(it.age||0)+120;if(it.age>d.rot*1440)it.rotten=true}}}
  if(G.hp<=0&&!G.dead)die(G.inf&&G.infT<0?'La infección te convirtió':G.wounds.some(w=>w.bleed)?'Te desangraste':G.hun>0.9?'Moriste de hambre':G.thi>0.9?'Moriste de sed':'Moriste')}
 // ---------- player update ----------
 function updPlayer(dt){if(G.dead){P.mix.update(dt);return}
@@ -564,15 +578,15 @@ function updPlayer(dt){if(G.dead){P.mix.update(dt);return}
  if(m>0.15){P.goto=null;if(G.act)cancelTimed()}
  else if(P.goto&&!G.act){const v=updGoto(dt);if(v){wx=v[0];wz=v[1];m=1;jm=0.8}}
  if(G.act){updTimed(dt);m=0}
- const over=invWeight(G.inv)>cap();P.running=(P.runT||K.ShiftLeft||(JOY.on&&jm>0.95))&&G.end>0.05&&!P.sneak&&!over;
- let sp=P.sneak?1.0:P.running?3.6:2.0;if(G.fat>0.8)sp*=0.8;if(over)sp*=0.7;if(G.wounds.some(w=>w.k!=='scratch'&&!w.band))sp*=0.9;
+ const over=invWeight(G.inv)>cap();P.running=(P.runT||K.ShiftLeft||(JOY.on&&jm>0.95))&&G.end>0.02&&!P.sneak&&!over;P.sprint=P.running&&(P.runT||K.ShiftLeft)&&G.end>0.1;
+ let sp=P.sneak?1.0:P.sprint?4.6:P.running?3.1:1.9;const el=endLvl();if(el>=3)sp*=el===4?0.7:0.85;if(G.fat>0.8)sp*=0.85;if(over)sp*=0.7;if(G.wounds.some(w=>w.k!=='scratch'&&!w.band))sp*=0.9;
  if(P.state==='attack'){P.atkT-=dt;if(!P.hitDone&&P.curName==='melee_swing'&&P.cur.time>0.48){P.hitDone=true;meleeHit()}if(P.atkT<=0)P.state='idle';sp*=0.25}
  if(P.state==='hit'){P.hitT-=dt;if(P.hitT<=0)P.state='idle';sp*=0.4}
  P.moving=m>0.15&&!G.sleeping;
  if(P.moving){wx/=m;wz/=m;const k=Math.min(1,m);P.x+=wx*sp*k*dt;P.z+=wz*sp*k*dt;if(P.state!=='attack'){const t=Math.atan2(wx,wz);let d=t-P.ry;d=Math.atan2(Math.sin(d),Math.cos(d));P.ry+=d*Math.min(1,dt*12)}
-  P.stepT=(P.stepT||0)-dt;if(P.stepT<=0){P.stepT=0.45;noise(P.x,P.z,P.running?7:P.sneak?0.8:2.5)}}
+  P.stepT=(P.stepT||0)-dt;if(P.stepT<=0){P.stepT=0.45;noise(P.x,P.z,P.sprint?10:P.running?6:P.sneak?0.8:2.5)}}
  collide(P,0.3,'p');
- if(P.state==='idle'||P.state==='move'){P.state=P.moving?'move':'idle';if(P.moving)playP(P.sneak?'crouch_walk_loop':P.running?'run_loop':'walk_loop',0.15,P.sneak?1:P.running?1.05:1.1);else playP(P.sneak?'crouch_idle_loop':'idle_loop',0.25)}
+ if(P.state==='idle'||P.state==='move'){P.state=P.moving?'move':'idle';if(P.moving)playP(P.sneak?'crouch_walk_loop':P.running?'run_loop':'walk_loop',0.25,P.sneak?1:P.sprint?1.25:P.running?0.9:1.0);else playP(P.sneak?'crouch_idle_loop':'idle_loop',0.35)}
  P.obj.position.set(P.x,0,P.z);P.obj.rotation.y=P.ry;P.mix.update(dt)}
 // ---------- camera & cutaway ----------
 const camPos=new T.Vector3();
@@ -589,11 +603,14 @@ function updDoors(dt){for(const D of DOORS){const t=D.open?-Math.PI/2*0.95:0;D.a
   if(D.g.userData.shake>0){D.g.userData.shake-=dt;D.g.position.x=D.x+Math.sin(D.g.userData.shake*80)*0.03}}
  for(const W of WINS)if(W.g.userData.shake>0){W.g.userData.shake-=dt;W.g.position.x=W.x+Math.sin(W.g.userData.shake*80)*0.02}}
 // ---------- HUD ----------
-const MOOD=[['hun',0.45,'🍽️','Hambre'],['thi',0.45,'💧','Sed'],['fat',0.6,'😴','Cansancio'],['pan',0.3,'😱','Pánico'],['end',-0.35,'🫁','Agotado']];
+const MOODN={hun:['Con apetito','Hambriento','Muy hambriento','Famélico'],thi:['Con sed','Sediento','Muy sediento','Deshidratado'],fat:['Somnoliento','Cansado','Muy cansado','Agotado de sueño'],pan:['Nervioso','Asustado','Muy asustado','Pánico'],end:['Esfuerzo moderado','Esfuerzo alto','Esfuerzo excesivo','Agotamiento']};
+const MOODI={hun:'🍽️',thi:'💧',fat:'😴',pan:'😱',end:'🫁'};const LVC=['','#9a9a3a','#c08a20','#c05020','#b01818'];
 let hudT=0;function updHUD(dt){hudT-=dt;if(hudT>0)return;hudT=0.25;const h=hour();const hh=Math.floor(h),mm=Math.floor((h-hh)*60);$('clock').textContent=`Día ${G.day} · ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
  $('hpb').style.width=(G.hp*100)+'%';$('hpb').style.background=G.hp>0.6?'#6c6':G.hp>0.3?'#dc5':'#d44';$('enb').style.width=(G.end*100)+'%';
- let s='';for(const [k,th,ic,n] of MOOD){const v=G[k];const on=th>0?v>th:v<-th;if(on){const lvl=th>0?(v>0.85?3:v>0.65?2:1):(v<0.1?3:2);s+=`<div class="md l${lvl}" title="${n}">${ic}</div>`}}
- if(G.wounds.some(w=>w.bleed))s+='<div class="md l3">🩸</div>';if(G.wounds.length)s+='<div class="md l1">🤕</div>';if(G.inf&&G.infT<12*60)s+='<div class="md l3">🤢</div>';if(invWeight(G.inv)>cap())s+='<div class="md l2">🏋️</div>';
+ let s='';const md=(ic,l,n)=>`<div class="md" data-n="${n}" style="background:${LVC[l]}">${ic}<i>${'▮'.repeat(l)}</i></div>`;
+ for(const k of ['hun','thi','fat','pan']){const l=lvl(k,G[k]);if(l)s+=md(MOODI[k],l,MOODN[k][l-1])}const el=endLvl();if(el)s+=md(MOODI.end,el,MOODN.end[el-1]);
+ const hl=G.hp<0.25?4:G.hp<0.5?3:G.hp<0.75?2:G.hp<0.92?1:0;if(hl)s+=md('🤕',hl,['Dolorido','Herido','Muy herido','Crítico'][hl-1]);
+ if(G.wounds.some(w=>w.bleed))s+=md('🩸',3,'Sangrando: véndate');if(G.inf&&G.infT<18*60)s+=md('🤢',G.infT<0?4:G.infT<8*60?3:2,G.infT<0?'Febril':'Mareado');if(invWeight(G.inv)>cap())s+=md('🏋️',2,'Sobrecargado');
  $('moods').innerHTML=s;const a=nearestAction();curAct=a;$('bAct').textContent=a?a.l:'—';$('bAct').classList.toggle('dim',!a);
  const w=equipped();$('weap').textContent=w?(IT[w.id].ic+' '+itName(w)):'✊ Sin arma';$('bFlash').style.display=G.inv.some(i=>i.id==='flash')?'':'none'}
 // ---------- save/load ----------
@@ -619,7 +636,7 @@ window.__step=(n,dt=1/30)=>{for(let i=0;i<n;i++)tick(dt)};
 function tick(dt){
  if(!PAUSED&&!G.sleeping){updPlayer(dt);updZombies(dt);updStats(dt);updSpawn(dt);NOISE.length=0;saveT-=dt;if(saveT<=0){saveT=45;saveGame()}
   groanT-=dt;if(groanT<=0){groanT=rnd(2,6);const n=Z.find(z=>!z.dead&&Math.hypot(z.x-P.x,z.z-P.z)<12);if(n)sfx('groan')}}
- else if(G.sleeping){updStats(0)}
+ else if(G.sleeping){updStats(0,0)}
  updDoors(dt);updFx(dt);updMarkers(dt,performance.now());updCamera(dt);updCutaway(dt);updLight();updHUD(dt);if(redT>0){redT=Math.max(0,redT-dt);$('red').style.opacity=redT}
  // visibility culling of far zombies
  for(const z of Z){const d=Math.abs(z.x-P.x)+Math.abs(z.z-P.z);z.g.visible=d<34/OPT.zoom}}
