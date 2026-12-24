@@ -40,6 +40,7 @@ html,body{margin:0;height:100%;background:#0c0e0c;overflow:hidden;font-family:'T
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;display:flex;align-items:center;justify-content:center;font-size:20px;z-index:25}#fade.on{opacity:.92}
 #load{position:fixed;inset:0;background:#0c0e0c;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:40}#load h1{color:#c8402a;letter-spacing:4px}
 #death{background:rgba(60,0,0,.75)}
+#prog{position:fixed;left:50%;top:58%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none;text-shadow:0 1px 2px #000;font-size:12px}#prog.on{display:flex}#prog .pb{width:120px;height:7px;background:rgba(0,0,0,.65);border:1px solid #000}#progB{height:100%;width:0;background:#e0c060}
 </style></head><body>
 <canvas id="c"></canvas><div id="red"></div>
 <div id="hud"><div id="clock">Día 1</div><div class="bar"><div id="hpb" style="width:100%"></div></div><div class="bar" style="height:5px"><div id="enb" style="width:100%"></div></div><div id="weap"></div></div>
@@ -49,11 +50,11 @@ html,body{margin:0;height:100%;background:#0c0e0c;overflow:hidden;font-family:'T
 <div class="b" id="bMenu">☰</div><div class="b" id="bZin">+</div><div class="b" id="bZout">−</div>
 <div id="inv"><div class="col"><h3><span>Inventario <small id="invW"></small></span><button id="invX" onclick="toggleInv()">Cerrar</button></h3><div class="list" id="invL"></div></div>
 <div class="col" id="lootC"><h3><span id="lootN">Mueble</span><button id="takeAll">Tomar todo</button></h3><div class="list" id="lootL"></div></div></div>
-<div id="imenu"></div>
+<div id="imenu"></div><div id="prog"><span id="progL"></span><div class="pb"><div id="progB"></div></div></div>
 <div id="fade"><span id="fadeT"></span></div>
 <div class="ov" id="menu"><h1>PAUSA</h1><button id="mResume">Continuar</button><button id="mPix">Píxeles</button><button id="mShadow">Sombras</button><button id="mMute">Sonido</button><button id="mNew">Partida nueva</button><p style="opacity:.6;font-size:12px">La partida se guarda sola</p></div>
 <div class="ov" id="death"><h1>ESTÁS MUERTO</h1><p id="dTxt"></p><button id="dNew">Intentar de nuevo</button></div>
-<div class="ov" id="intro"><h1>ZONA MUERTA</h1><p>Así es como moriste.<br><br>El pueblo cayó hace dos días. Busca comida y agua en las casas, venda tus heridas, barrica ventanas y no hagas ruido: los zombis oyen todo. Una mordida es el final.</p><p style="opacity:.75;font-size:12px">Joystick izquierdo para moverte · empújalo a tope para correr · ATACAR · botón de acción para abrir, registrar, dormir</p><button id="introGo">Sobrevivir</button></div>
+<div class="ov" id="intro"><h1>ZONA MUERTA</h1><p>Así es como moriste.<br><br>El pueblo cayó hace dos días. Busca comida y agua en las casas, venda tus heridas, barrica ventanas y no hagas ruido: los zombis oyen todo. Una mordida es el final.</p><p style="opacity:.75;font-size:12px">Joystick izquierdo o toca el suelo para caminar · toca puertas, muebles y camas para usarlos · toca un zombi cercano o ATACAR para golpear</p><button id="introGo">Sobrevivir</button></div>
 <div id="load"><h1>ZONA MUERTA</h1><div id="loadT">Cargando...</div></div>
 <script src="three_z.js"></script><script src="game.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>

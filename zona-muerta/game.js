@@ -70,7 +70,7 @@ function makeWindow(x,z,ry,w,b,t,house){const g=new T.Group();const h=t-b,fw=0.0
  g.position.set(x,0,z);g.rotation.y=ry;S.add(g);
  const W={g,glass,mull,boards,x,z,ry,w,broken:false,planks:0,hp:2,house,id:WINS.length};WINS.push(W);return W}
 function makeDoor(hx,hz,ry,w,house,model){const g=new T.Group();g.position.set(hx,0,hz);g.rotation.y=ry;S.add(g);const D={g,x:hx,z:hz,ry,w,open:false,hp:6,broken:false,house,id:DOORS.length,ang:0};
- gltf(model||'Door_1.glb').then(gl=>{if(!gl)return;const o=gl.scene.clone(true);o.scale.setScalar(FS);const bb=new T.Box3().setFromObject(o);const c=bb.getCenter(new T.Vector3());o.position.set(w/2-c.x,-bb.min.y,-c.z);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});const sx=w/(bb.max.x-bb.min.x);o.scale.x*=sx;o.position.x=w/2-c.x*sx;g.add(o)});
+ gltf(model||'Door_1.glb').then(gl=>{if(!gl)return;const o=gl.scene.clone(true);o.scale.setScalar(FS);const bb=new T.Box3().setFromObject(o);const c=bb.getCenter(new T.Vector3());o.position.set(w/2-c.x,-bb.min.y,-c.z);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(!M.doorWood)M.doorWood=[new T.MeshStandardMaterial({color:0x8a6040,roughness:0.75}),new T.MeshStandardMaterial({color:0xd8d2c4,roughness:0.6}),new T.MeshStandardMaterial({color:0x6a7a5a,roughness:0.7})];const c=m.material.color;const lum=c?(c.r+c.g+c.b)/3:0;if(lum<0.25){m.material=M.doorWood[D.id%3]}else if(m.material.metalness>0.5){m.material=m.material.clone();m.material.metalness=0.3}}});const sx=w/(bb.max.x-bb.min.x);o.scale.x*=sx;o.position.x=w/2-c.x*sx;g.add(o)});
  DOORS.push(D);return D}
 const tmpV=new T.Vector3();
 async function putModel(n,x,z,ry=0,s=FS,o={}){const gl=await gltf(n);if(!gl)return null;const m=gl.scene.clone(true);m.scale.setScalar(s);m.rotation.y=ry;m.position.set(x,o.y||0,z);
@@ -81,21 +81,21 @@ async function putModel(n,x,z,ry=0,s=FS,o={}){const gl=await gltf(n);if(!gl)retu
 const TPL={
  A:{w:9,d:6,mat:'sid',
   walls:[ // [ax,az,bx,bz, openings[[t0,t1,kind,(b,t)]], interior]
-   [-4.5,-3,4.5,-3,[[1.4,2.6,'win'],[6.2,7.4,'win']]],[-4.5,-3,-4.5,3,[[2.4,3.6,'win']]],[4.5,-3,4.5,3,[[2.2,3.2,'win']]],
+   [-4.5,-3,4.5,-3,[[1.4,2.6,'win'],[5.0,6.0,'door'],[6.6,7.8,'win']]],[-4.5,-3,-4.5,3,[[2.4,3.6,'win']]],[4.5,-3,4.5,3,[[2.2,3.2,'win']]],
    [-4.5,3,4.5,3,[[1.6,2.8,'win'],[5.8,6.8,'door']]],[-0.1,-3,-0.1,3,[[3.4,4.4,'gap']],1]],
   furn:[['Bed_Single',-3.3,-1.9,0,'bed'],['NightStand_1',-1.9,-2.6,0,'c:night'],['Drawer_1',-4.1,0.7,Math.PI/2,'c:drawer'],['Carpet_1',-2.4,0.4,Math.PI/2],['Houseplant_3',-4.1,2.5,0],
    ['Kitchen_Fridge',3.9,-2.5,0,'c:fridge'],['Kitchen_Oven',3.2,-2.6,0,'c:oven'],['Kitchen_Sink',2.65,-2.6,0,'c:sink'],['Kitchen_2Drawers',2.1,-2.6,0,'c:kitchen'],['Kitchen_Cabinet1',1.55,-2.6,0,'c:kitchen'],
    ['Table_RoundLarge',2.0,0.3,0],['Chair_1',1.4,0.95,Math.PI],['Chair_1',2.6,-0.35,0],['Trashcan_Large',4.0,2.4,0,'c:trash']],
   lamps:[[-2.3,-0.5],[2.2,-0.5]]},
  B:{w:8,d:7,mat:'sid',
-  walls:[[-4,-3.5,4,-3.5,[[1,2.2,'win'],[5.8,6.6,'win',1.4,2.2]]],[-4,-3.5,-4,3.5,[[2.5,3.7,'win']]],[4,-3.5,4,3.5,[[4.6,5.6,'win']]],
+  walls:[[-4,-3.5,4,-3.5,[[0.6,1.8,'win'],[3.2,4.2,'door'],[5.8,6.6,'win',1.4,2.2]]],[-4,-3.5,-4,3.5,[[2.5,3.7,'win']]],[4,-3.5,4,3.5,[[4.6,5.6,'win']]],
    [-4,3.5,4,3.5,[[2,3,'door'],[5.5,6.7,'win']]],[1,-3.5,1,3.5,[[4.7,5.7,'gap']],1],[1,0.2,4,0.2,[[1,1.9,'gap']],1]],
-  furn:[['Couch_Medium1',-2.2,-2.8,0],['Bookshelf',0.68,-1.6,-Math.PI/2,'c:shelf'],['Kitchen_Fridge',-3.55,1.7,Math.PI/2,'c:fridge'],['Kitchen_Oven',-3.6,1.0,Math.PI/2,'c:oven'],['Kitchen_Cabinet1',-3.6,0.44,Math.PI/2,'c:kitchen'],['Kitchen_2Drawers',-3.6,-0.12,Math.PI/2,'c:kitchen'],
+  furn:[['Couch_Medium1',-2.3,-2.8,0],['Bookshelf',0.68,-1.6,-Math.PI/2,'c:shelf'],['Kitchen_Fridge',-3.55,1.7,Math.PI/2,'c:fridge'],['Kitchen_Oven',-3.6,1.0,Math.PI/2,'c:oven'],['Kitchen_Cabinet1',-3.6,0.44,Math.PI/2,'c:kitchen'],['Kitchen_2Drawers',-3.6,-0.12,Math.PI/2,'c:kitchen'],
    ['Chair_2',-1.6,0.6,0],['Houseplant_1',0.5,3.0,0],['Bathroom_Toilet',1.55,-0.4,Math.PI/2],['Bathroom_Sink',2.4,-3.2,0,'c:med'],['Bathroom_Bathtub',3.5,-1.6,0],
    ['Bed_King',2.7,1.9,Math.PI/2,'bed'],['NightStand_1',1.45,0.75,0,'c:night']],
   lamps:[[-1.5,0],[2.5,1.8]]},
  S:{w:10,d:8,mat:'brick',store:1,
-  walls:[[-5,-4,5,-4,[]],[-5,-4,-5,4,[[3,4.4,'win']]],[5,-4,5,4,[[3,4.4,'win']]],[-5,4,5,4,[[0.8,3.6,'win'],[4.2,5.8,'door'],[6.4,9.2,'win']]]],
+  walls:[[-5,-4,5,-4,[[7.2,8.2,'door']]],[-5,-4,-5,4,[[3,4.4,'win']]],[5,-4,5,4,[[3,4.4,'win']]],[-5,4,5,4,[[0.8,3.6,'win'],[4.2,5.8,'door'],[6.4,9.2,'win']]]],
   furn:[['Shelf_Large',-2.6,-1.5,0,'c:store'],['Shelf_Large',1.6,-1.5,0,'c:store'],['Shelf_Large',-2.6,0.8,0,'c:store'],['Shelf_Large',1.6,0.8,0,'c:store'],
    ['Kitchen_Fridge',-4.3,-3.5,0,'c:fridge'],['Kitchen_Fridge',-3.5,-3.5,0,'c:fridge'],['Kitchen_Fridge',-2.7,-3.5,0,'c:fridge'],['Kitchen_Cabinet1',3.0,2.6,0,'c:counter'],['Kitchen_Cabinet1',3.56,2.6,0,'c:counter'],['Trashcan_Large',4.4,3.4,0,'c:trash']],
   lamps:[[-2,-1],[2,1]]}
@@ -115,13 +115,13 @@ async function buildHouse(tk,cx,cz,flip){const t=TPL[tk];const h={t,tk,cx,cz,fli
    const a=P(o[0]),b=P(o[1]);const ry=-Math.atan2(dz,dx);
    if(o[2]==='win'){const wb=o[3]||1.0,wt=o[4]||2.2;addW(o[0],o[1],wb,0);addW(o[0],o[1],WH-wt,wt);const W=makeWindow((a[0]+b[0])/2,(a[1]+b[1])/2,ry,o[1]-o[0],wb,wt,h);W.front=front;W.nx=nx;W.nz=nz;h.wins.push(W);SEGS.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],kind:'win',ref:W,house:h})}
    else if(o[2]==='door'){addW(o[0],o[1],WH-2.25,2.25);const D=makeDoor(a[0],a[1],ry,o[1]-o[0],h,t.store?'Door_4.glb':pick(['Door_1.glb','Door_4.glb']));D.front=front;D.nx=nx;D.nz=nz;D.bx=b[0];D.bz=b[1];h.doors.push(D);SEGS.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],kind:'door',ref:D,house:h})}
-   else {addW(o[0],o[1],WH-2.25,2.25)}
+   else {addW(o[0],o[1],WH-2.25,2.25);const D=makeDoor(a[0],a[1],ry,o[1]-o[0],h,'Door_1.glb');D.front=true;D.inner=true;if(Math.random()<0.55){D.open=true;D.ang=-Math.PI/2*0.95}D.nx=nx;D.nz=nz;D.bx=b[0];D.bz=b[1];h.doors.push(D);SEGS.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],kind:'door',ref:D,house:h})}
    s=o[1]}
   if(s<L){addW(s,L,WH,0);const a=P(s),b=P(L);SEGS.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],kind:'wall',house:h})}}
  // roof (gable along x)
  const ov=0.35;const sh=new T.Shape();sh.moveTo(-t.d/2-ov,0);sh.lineTo(t.d/2+ov,0);sh.lineTo(0,Math.min(2.4,t.d*0.32));sh.closePath();
  const rg=new T.ExtrudeGeometry(sh,{depth:t.w+ov*2,bevelEnabled:false});const uv=rg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.2,uv.getY(i)/2.2);
- const roof=new T.Mesh(rg,t.store?new T.MeshStandardMaterial({color:0x3a3a40,roughness:0.9}):M.roof);roof.rotation.y=Math.PI/2;roof.position.set(cx-t.w/2-ov,WH,cz);roof.castShadow=true;roof.receiveShadow=true;S.add(roof);h.roof=roof;
+ const roof=new T.Mesh(rg,t.store?new T.MeshStandardMaterial({color:0x3a3a40,roughness:0.9,transparent:true}):M.roof.clone());roof.material.transparent=true;h.cutK=0;roof.rotation.y=Math.PI/2;roof.position.set(cx-t.w/2-ov,WH,cz);roof.castShadow=true;roof.receiveShadow=true;S.add(roof);h.roof=roof;
  if(t.store){const sg=canvasTex(512,96,(g,w,hh)=>{g.fillStyle='#1a3a5a';g.fillRect(0,0,w,hh);g.fillStyle='#f0e0a0';g.font='bold 64px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('MERCADO',w/2,hh/2)});const s2=new T.Mesh(new T.BoxGeometry(5,0.9,0.1),new T.MeshStandardMaterial({map:sg,roughness:0.7}));const [sx,sz]=tr(h,0,t.d/2+0.12);s2.position.set(sx,2.9,sz);s2.rotation.y=flip?Math.PI:0;S.add(s2);h.sign=s2}
  // furniture
  await Promise.all(t.furn.map(async f=>{const [x,z]=tr(h,f[1],f[2]);const ry=(f[3]||0)+(flip?Math.PI:0);const m=await putModel(f[0]+'.glb',x,z,ry);
@@ -325,13 +325,13 @@ function playerHit(z){if(G.dead)return;const near=Z.filter(o=>!o.dead&&o.state!=
  const bleeds=w!=='scratch'||Math.random()<0.4;G.wounds.push({k:w,bleed:bleeds,t:0});
  const infP={scratch:0.07,lac:0.25,bite:1}[w];if(Math.random()<infP&&!G.inf){G.inf=true;G.infT=rnd(36,60)*60}
  msg({scratch:'Te han arañado',lac:'Te han hecho una laceración',bite:'¡TE HAN MORDIDO!'}[w]);sfx('hurt');flashRed(w==='bite'?0.8:0.45);
- if(P.state!=='attack'){P.state='hit';P.hitT=0.45;playP('hit',0.05)}
+ cancelTimed('¡Te interrumpieron!');if(P.state!=='attack'){P.state='hit';P.hitT=0.45;playP('hit',0.05)}
  const k=Math.hypot(P.x-z.x,P.z-z.z)||1;P.x+=(P.x-z.x)/k*0.25;P.z+=(P.z-z.z)/k*0.25;
  if(G.hp<=0)die(w==='bite'?'Mordido por un zombi':'Atacado por zombis')}
 function die(cause){if(G.dead)return;G.dead=true;G.hp=0;P.dead=true;G.deathCause=cause;P.state='dead';playP('death',0.1);sfx('die');setTimeout(()=>showDeath(),2200);SS('save',null)}
 // ---------- player attack ----------
 function equipped(){return G.wp&&G.inv.includes(G.wp)?G.wp:null}
-function playerAttack(){if(G.dead||G.sleeping||P.state==='attack'||P.state==='hit')return;const w=equipped();const d=w?IT[w.id]:{dmg:0.12,rng:1.0,spd:0.6};
+function playerAttack(){if(G.dead||G.sleeping||P.state==='attack'||P.state==='hit')return;if(G.act)cancelTimed();P.goto=null;const w=equipped();const d=w?IT[w.id]:{dmg:0.12,rng:1.0,spd:0.6};
  if(G.end<0.08){msg('Estás agotado');return}
  // auto-face nearest zombie
  let best=null,bd=d.t==='gun'?d.rng:2.6;for(const z of Z){if(z.dead)continue;const dd=Math.hypot(z.x-P.x,z.z-P.z);if(dd<bd&&los(P.x,P.z,z.x,z.z,false)){bd=dd;best=z}}if(best)P.ry=Math.atan2(best.x-P.x,best.z-P.z);
@@ -378,24 +378,55 @@ btn('bAtk',()=>playerAttack());btn('bAct',()=>doAction());btn('bInv',()=>toggleI
 btn('bMenu',()=>toggleMenu());btn('bFlash',()=>toggleFlash());btn('bZin',()=>{OPT.zoom=Math.min(1.8,OPT.zoom+0.2);SS('opt',OPT);resize()});btn('bZout',()=>{OPT.zoom=Math.max(0.6,OPT.zoom-0.2);SS('opt',OPT);resize()});
 function toggleFlash(){if(!G.inv.some(i=>i.id==='flash')){msg('No tienes linterna');return}G.flashOn=!G.flashOn;sfx('click');$('bFlash').classList.toggle('on',G.flashOn)}
 // ---------- context action ----------
+function allTargets(){const L=[];const hasBarr=G.inv.some(i=>i.id==='hammer')&&G.inv.some(i=>i.id==='plank')&&G.inv.some(i=>i.id==='nails');
+ for(const D of DOORS){if(D.broken)continue;L.push({k:'door',D,x:(D.x+D.bx)/2,z:(D.z+D.bz)/2,y:1.1,r:1.5,l:D.open?'Cerrar puerta':'Abrir puerta'})}
+ for(const C of CONTS)L.push({k:'cont',C,x:C.x,z:C.z,y:0.8,r:1.6,l:'Registrar '+C.name.toLowerCase()});
+ for(const b of BEDS)L.push({k:'bed',b,x:b.x,z:b.z,y:0.5,r:1.8,l:'Dormir'});
+ for(const W of WINS){if(W.broken&&W.planks===0)L.push({k:'climb',W,x:W.x,z:W.z,y:1.4,r:1.3,l:'Saltar ventana'});else if(hasBarr&&W.planks<4)L.push({k:'barr',W,x:W.x,z:W.z,y:1.4,r:1.4,l:'Barricar ventana'})}
+ for(const c of CORPSES)if(c.loot.length)L.push({k:'corpse',c,x:c.x,z:c.z,y:0.2,r:1.4,l:'Registrar cadáver'});
+ return L}
 function nearestAction(){if(!G||G.dead)return null;const fx=Math.sin(P.ry),fz=Math.cos(P.ry);let best=null,bs=1e9;
- const cand=(x,z,o,r=1.5)=>{const d=Math.hypot(x-P.x,z-P.z);if(d>r)return;const dot=((x-P.x)*fx+(z-P.z)*fz)/(d||1);const sc=d-dot*0.5;if(sc<bs&&los(P.x,P.z,x,z,true)||(sc<bs&&d<0.9)){bs=sc;best=o}};
- for(const D of DOORS){const cx=(D.x+D.bx)/2,cz=(D.z+D.bz)/2;if(!D.broken)cand(cx,cz,{k:'door',D,l:D.open?'Cerrar puerta':'Abrir puerta'},1.4)}
- for(const C of CONTS){const it=C.items;cand(C.x,C.z,{k:'cont',C,l:'Registrar '+C.name.toLowerCase()},1.6)}
- for(const b of BEDS)cand(b.x,b.z,{k:'bed',b,l:'Dormir'},1.7);
- for(const W of WINS){const can=G.inv.some(i=>i.id==='hammer')&&G.inv.some(i=>i.id==='plank')&&G.inv.some(i=>i.id==='nails');
-  if(W.broken&&W.planks===0)cand(W.x,W.z,{k:'climb',W,l:'Saltar ventana'},1.3);else if(can&&W.planks<4)cand(W.x,W.z,{k:'barr',W,l:'Barricar ventana'},1.4)}
- for(const c of CORPSES)if(c.loot.length)cand(c.x,c.z,{k:'corpse',c,l:'Registrar cadáver'},1.4);
- return best}
+ for(const o of allTargets()){const d=Math.hypot(o.x-P.x,o.z-P.z);if(d>o.r)continue;const dot=((o.x-P.x)*fx+(o.z-P.z)*fz)/(d||1);const sc=d-dot*0.5;if(sc<bs&&(d<0.9||los(P.x,P.z,o.x,o.z,true))){bs=sc;best=o}}return best}
 let curAct=null;
-function doAction(){if(!G||G.dead||G.sleeping)return;const a=nearestAction();if(!a)return;
- if(a.k==='door'){const D=a.D;if(!D.open){const blk=Z.some(z=>!z.dead&&Math.hypot(z.x-(D.x+D.bx)/2,z.z-(D.z+D.bz)/2)<0.6);}D.open=!D.open;sfx('door');noise(P.x,P.z,3)}
+function doAction(a){if(!G||G.dead||G.sleeping||G.act)return;a=a||nearestAction();if(!a)return;P.ry=Math.atan2(a.x-P.x,a.z-P.z);
+ if(a.k==='door'){const D=a.D;D.open=!D.open;sfx('door');noise(P.x,P.z,3)}
  else if(a.k==='cont'){if(!a.C.items)a.C.items=rollLoot(a.C.type);openLoot(a.C.name,a.C.items);sfx('loot')}
  else if(a.k==='corpse'){openLoot('Cadáver',a.c.loot)}
  else if(a.k==='bed')trySleep();
- else if(a.k==='climb'){const W=a.W;const side=(P.x-W.x)*Math.sin(W.ry)+(P.z-W.z)*Math.cos(W.ry);const s=side>0?-1:1;P.x=W.x+Math.sin(W.ry)*0.75*s;P.z=W.z+Math.cos(W.ry)*0.75*s;G.end=Math.max(0,G.end-0.1);noise(P.x,P.z,4);if(!W.glassCut&&Math.random()<0.3){G.wounds.push({k:'lac',bleed:true,t:0});G.hp-=0.05;msg('Te cortaste con el vidrio');W.glassCut=true}}
- else if(a.k==='barr'){const W=a.W;const pi=G.inv.findIndex(i=>i.id==='plank');G.inv.splice(pi,1);const n=G.inv.find(i=>i.id==='nails');n.n-=2;if(n.n<=0)G.inv.splice(G.inv.indexOf(n),1);W.boards[W.planks].visible=true;W.planks++;W.php=3;noise(P.x,P.z,12);sfx('bang');msg('Ventana barricada ('+W.planks+'/4)')}
+ else if(a.k==='climb'){const W=a.W;timed('Saltando ventana',1.1,()=>{const side=(P.x-W.x)*Math.sin(W.ry)+(P.z-W.z)*Math.cos(W.ry);const s=side>0?-1:1;P.x=W.x+Math.sin(W.ry)*0.75*s;P.z=W.z+Math.cos(W.ry)*0.75*s;G.end=Math.max(0,G.end-0.1);noise(P.x,P.z,4);if(!W.glassCut&&Math.random()<0.3){G.wounds.push({k:'lac',bleed:true,t:0});G.hp-=0.05;msg('Te cortaste con el vidrio');W.glassCut=true}},'crouch_idle_loop')}
+ else if(a.k==='barr'){const W=a.W;timed('Barricando',3.5,()=>{const pi=G.inv.findIndex(i=>i.id==='plank');const n=G.inv.find(i=>i.id==='nails');if(pi<0||!n||W.planks>=4)return;G.inv.splice(pi,1);n.n-=2;if(n.n<=0)G.inv.splice(G.inv.indexOf(n),1);W.boards[W.planks].visible=true;W.planks++;W.php=3;msg('Ventana barricada ('+W.planks+'/4)');refreshInv()},'crouch_idle_loop',()=>{if(Math.random()<0.5){noise(P.x,P.z,12);sfx('bang')}})}
  refreshInv()}
+// timed actions (barra de progreso)
+function timed(label,dur,fn,anim,tickFn){if(G.act)return;G.act={label,dur,t:0,fn,tickFn,tk:0};$('prog').classList.add('on');$('progL').textContent=label;if(anim)playP(anim,0.2);P.state='act'}
+function updTimed(dt){const a=G.act;if(!a)return;a.t+=dt;a.tk-=dt;if(a.tickFn&&a.tk<=0){a.tk=0.7;a.tickFn()}$('progB').style.width=Math.min(100,a.t/a.dur*100)+'%';if(a.t>=a.dur){G.act=null;$('prog').classList.remove('on');P.state='idle';a.fn()}}
+function cancelTimed(why){if(!G.act)return;G.act=null;$('prog').classList.remove('on');if(P.state==='act')P.state='idle';if(why)msg(why)}
+// ---------- tap on the world ----------
+const tapV=new T.Vector3();let tapStart=null;
+function screenOf(x,y,z){tapV.set(x,y,z).project(cam);return [(tapV.x+1)/2*innerWidth,(1-tapV.y)/2*innerHeight]}
+cv.addEventListener('pointerdown',e=>{tapStart={x:e.clientX,y:e.clientY,t:performance.now()}});
+cv.addEventListener('pointerup',e=>{if(!tapStart||!G||G.dead)return;const dx=e.clientX-tapStart.x,dy=e.clientY-tapStart.y;if(Math.hypot(dx,dy)>14||performance.now()-tapStart.t>450){tapStart=null;return}tapStart=null;audio();onTap(e.clientX,e.clientY)});
+function onTap(sx,sy){closeMenus();if($('inv').classList.contains('on'))return;
+ // zombie?
+ let bz=null,bd=44;for(const z of Z){if(z.dead||!z.g.visible)continue;const [x,y]=screenOf(z.x,1.0,z.z);const d=Math.hypot(x-sx,y-sy);if(d<bd){bd=d;bz=z}}
+ if(bz&&Math.hypot(bz.x-P.x,bz.z-P.z)<2.8){P.goto=null;playerAttack();return}
+ // object?
+ let bo=null;bd=46;for(const o of allTargets()){if(Math.abs(o.x-P.x)>20||Math.abs(o.z-P.z)>20)continue;const [x,y]=screenOf(o.x,o.y,o.z);const d=Math.hypot(x-sx,y-sy);if(d<bd){bd=d;bo=o}}
+ if(bo){tapMark(bo.x,bo.z);if(Math.hypot(bo.x-P.x,bo.z-P.z)<=bo.r&&(Math.hypot(bo.x-P.x,bo.z-P.z)<0.9||los(P.x,P.z,bo.x,bo.z,true))){doAction(bo)}else walkTo(bo.x,bo.z,bo);return}
+ // ground
+ const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(sx/innerWidth*2-1,-(sy/innerHeight)*2+1),cam);const pl=new T.Plane(new T.Vector3(0,1,0),0);const hit=new T.Vector3();if(ray.ray.intersectPlane(pl,hit)){tapMark(hit.x,hit.z);walkTo(hit.x,hit.z,null)}}
+function walkTo(x,z,target){cancelTimed();const path=walkLine(P.x,P.z,x,z)?[[x,z]]:astar(P.x,P.z,x,z,4000);if(!path.length&&!target){return}P.goto={path,target,x,z,t:0}}
+function updGoto(dt){const g=P.goto;if(!g)return null;g.t+=dt;if(g.t>25){P.goto=null;return null}
+ if(g.target){const o=g.target;const d=Math.hypot(o.x-P.x,o.z-P.z);if(d<=Math.min(o.r,1.25)&&(d<0.9||los(P.x,P.z,o.x,o.z,true))){P.goto=null;const fresh=allTargets().find(t=>t.k===o.k&&(t.D||t.C||t.b||t.W||t.c)===(o.D||o.C||o.b||o.W||o.c));doAction(fresh||o);return null}}
+ let p=g.path[0];while(p&&Math.hypot(p[0]-P.x,p[1]-P.z)<(g.path.length>1?0.35:0.2)){g.path.shift();p=g.path[0]}
+ if(!p){if(g.target&&Math.hypot(g.target.x-P.x,g.target.z-P.z)>0.4){g.path=[[g.target.x,g.target.z]];p=g.path[0]}else{P.goto=null;return null}}
+ const dx=p[0]-P.x,dz=p[1]-P.z,d=Math.hypot(dx,dz);return [dx/d,dz/d]}
+// tap marker + interaction marker
+const markGeo=new T.RingGeometry(0.18,0.26,16);const tapM=new T.Mesh(markGeo,new T.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:0,depthWrite:false}));tapM.rotation.x=-Math.PI/2;S.add(tapM);
+function tapMark(x,z){tapM.position.set(x,0.05,z);tapM.material.opacity=0.9;tapM.scale.setScalar(1)}
+const hint=new T.Mesh(new T.OctahedronGeometry(0.11,0),new T.MeshBasicMaterial({color:0xffd24a}));S.add(hint);hint.visible=false;
+function updMarkers(dt,now){if(tapM.material.opacity>0){tapM.material.opacity=Math.max(0,tapM.material.opacity-dt*1.5);tapM.scale.multiplyScalar(1+dt*1.2)}
+ const a=curAct;if(a&&!G.act){hint.visible=true;hint.position.set(a.x,a.y+0.55+Math.sin(now/250)*0.06,a.z);hint.rotation.y+=dt*3}else hint.visible=false}
+function closeMenus(){$('imenu').style.display='none'}
 // ---------- inventory / loot UI ----------
 let lootOpen=null;
 function toggleInv(){const p=$('inv');if(p.classList.contains('on')){p.classList.remove('on');lootOpen=null}else{p.classList.add('on');refreshInv()}}
@@ -408,8 +439,8 @@ function refreshInv(){if(!G||!$('inv').classList.contains('on'))return;const w=i
   lootOpen.items.forEach((it,i)=>{const d=document.createElement('div');d.className='it';d.innerHTML=`<span>${IT[it.id].ic}</span> ${itName(it)}`;d.onclick=()=>{lootOpen.items.splice(i,1);G.inv.push(it);sfx('loot');refreshInv()};LL.appendChild(d)});
   $('takeAll').onclick=()=>{G.inv.push(...lootOpen.items.splice(0));sfx('loot');refreshInv()}}else C.style.display='none'}
 function itemMenu(it,el){const d=IT[it.id];const m=$('imenu');m.innerHTML='';const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=e=>{e.stopPropagation();f();m.style.display='none';refreshInv()};m.appendChild(b)};
- if(d.t==='food')add('Comer',()=>consume(it));if(d.t==='drink')add('Beber',()=>consume(it));
- if(it.id==='bandage'||it.id==='rag')add('Vendar herida',()=>bandage(it));if(it.id==='pills')add('Tomar',()=>{G.pan=Math.max(0,G.pan-0.5);G.pain=0;rm(it);msg('Te sientes más calmado')});
+ if(d.t==='food')add('Comer',()=>timed('Comiendo',2.2,()=>{if(G.inv.includes(it))consume(it);refreshInv()}));if(d.t==='drink')add('Beber',()=>timed('Bebiendo',1.6,()=>{if(G.inv.includes(it))consume(it);refreshInv()}));
+ if(it.id==='bandage'||it.id==='rag')add('Vendar herida',()=>{if(!G.wounds.length){msg('No tienes heridas');return}timed('Vendando',2.8,()=>{if(G.inv.includes(it))bandage(it);refreshInv()})});if(it.id==='pills')add('Tomar',()=>{G.pan=Math.max(0,G.pan-0.5);G.pain=0;rm(it);msg('Te sientes más calmado')});
  if(it.id==='antib')add('Tomar',()=>{G.wounds.forEach(w=>w.dirty=false);rm(it);msg('Las heridas no se infectarán')});
  if(d.t==='weap'||d.t==='gun')add(equipped()===it?'Guardar':'Equipar',()=>{G.wp=equipped()===it?null:it;updBat()});
  if(it.id==='flash')add(G.flashOn?'Apagar':'Encender',()=>toggleFlash());
@@ -470,9 +501,11 @@ function updPlayer(dt){if(G.dead){P.mix.update(dt);return}
  let ix=0,iz=0;if(K.KeyW||K.ArrowUp)iz-=1;if(K.KeyS||K.ArrowDown)iz+=1;if(K.KeyA||K.ArrowLeft)ix-=1;if(K.KeyD||K.ArrowRight)ix+=1;
  let jm=0;if(JOY.on){ix=JOY.x;iz=JOY.y;jm=Math.hypot(ix,iz)}else{jm=Math.hypot(ix,iz);if(jm>1){ix/=jm;iz/=jm;jm=1}}
  if(DEMO&&window.__demoMove){ix=__demoMove[0];iz=__demoMove[1];jm=Math.hypot(ix,iz)}
- // screen to world (iso): screen right = (+x,-z)/√2, screen down = (+x,+z)/√2
- let wx=(ix+iz)*Math.SQRT1_2,wz=(iz-ix)*Math.SQRT1_2;const m=Math.hypot(wx,wz);
- const over=invWeight(G.inv)>cap();P.running=(P.runT||K.ShiftLeft||jm>0.95)&&G.end>0.05&&!P.sneak&&!over;
+ let wx=(ix+iz)*Math.SQRT1_2,wz=(iz-ix)*Math.SQRT1_2;let m=Math.hypot(wx,wz);
+ if(m>0.15){P.goto=null;if(G.act)cancelTimed()}
+ else if(P.goto&&!G.act){const v=updGoto(dt);if(v){wx=v[0];wz=v[1];m=1;jm=0.8}}
+ if(G.act){updTimed(dt);m=0}
+ const over=invWeight(G.inv)>cap();P.running=(P.runT||K.ShiftLeft||(JOY.on&&jm>0.95))&&G.end>0.05&&!P.sneak&&!over;
  let sp=P.sneak?1.0:P.running?3.6:2.0;if(G.fat>0.8)sp*=0.8;if(over)sp*=0.7;if(G.wounds.some(w=>w.k!=='scratch'&&!w.band))sp*=0.9;
  if(P.state==='attack'){P.atkT-=dt;if(!P.hitDone&&P.curName==='melee_swing'&&P.cur.time>0.48){P.hitDone=true;meleeHit()}if(P.atkT<=0)P.state='idle';sp*=0.25}
  if(P.state==='hit'){P.hitT-=dt;if(P.hitT<=0)P.state='idle';sp*=0.4}
@@ -484,12 +517,14 @@ function updPlayer(dt){if(G.dead){P.mix.update(dt);return}
  P.obj.position.set(P.x,0,P.z);P.obj.rotation.y=P.ry;P.mix.update(dt)}
 // ---------- camera & cutaway ----------
 const camPos=new T.Vector3();
-function updCamera(dt){camPos.set(P.x,0,P.z);cam.position.copy(camPos).add(camOff);cam.lookAt(camPos)}
-function updCutaway(){const pu=P.x-P.z,pd=P.x+P.z;const inH=houseAt(P.x,P.z);
+let camInit=false;function updCamera(dt){if(!camInit){camPos.set(P.x,0,P.z);camInit=true}camPos.x+=(P.x-camPos.x)*Math.min(1,dt*6);camPos.z+=(P.z-camPos.z)*Math.min(1,dt*6);cam.position.copy(camPos).add(camOff);cam.lookAt(camPos)}
+function updCutaway(dt){const pu=P.x-P.z,pd=P.x+P.z;const inH=houseAt(P.x,P.z);
  for(const h of HOUSES){let cut=h===inH;if(!cut){const us=[h.x0-h.z0,h.x1-h.z0,h.x0-h.z1,h.x1-h.z1];const umin=Math.min(...us),umax=Math.max(...us);if(pu>umin-0.8&&pu<umax+0.8&&pd<h.x1+h.z1+0.5&&pd>h.x0+h.z0-7)cut=true}
-  if(cut!==h.cut){h.cut=cut;h.roof.visible=!cut;if(h.sign)h.sign.visible=!cut;
-   for(const w of h.walls){if(!w.front)continue;const m=w.m;if(cut){if(m.userData.y0>0)m.visible=false;else{const hh=Math.min(m.userData.h,0.5);m.scale.y=hh/m.userData.h;m.position.y=hh/2}}else{m.visible=true;m.scale.y=1;m.position.y=m.userData.y0+m.userData.h/2}}
-   for(const W of h.wins)if(W.front)W.g.visible=!cut;for(const D of h.doors)if(D.front)D.g.visible=!cut&&!D.broken}}}
+  const tk=cut?1:0;if(Math.abs(h.cutK-tk)<0.001&&h._applied)continue;h.cutK+=(tk-h.cutK)*Math.min(1,dt*7);if(Math.abs(h.cutK-tk)<0.01)h.cutK=tk;h._applied=true;const k=h.cutK;
+  h.roof.material.opacity=1-k;h.roof.visible=k<0.98;h.roof.castShadow=k<0.5;if(h.sign)h.sign.visible=k<0.5;
+  for(const w of h.walls){if(!w.front)continue;const m=w.m;if(m.userData.y0>0){m.visible=k<0.5}else{const full=m.userData.h,low=Math.min(full,0.5);const hh=lerp(full,low,k);m.scale.y=hh/full;m.position.y=hh/2}}
+  for(const W of h.wins)if(W.front)W.g.visible=k<0.5;
+  for(const D of h.doors)if(D.front&&!D.broken){D.g.scale.y=lerp(1,0.22,k)}}}
 // doors anim
 function updDoors(dt){for(const D of DOORS){const t=D.open?-Math.PI/2*0.95:0;D.ang+=(t-D.ang)*Math.min(1,dt*8);if(D.g.children[0])D.g.children[0].rotation.y=D.ang;
   if(D.g.userData.shake>0){D.g.userData.shake-=dt;D.g.position.x=D.x+Math.sin(D.g.userData.shake*80)*0.03}}
@@ -526,7 +561,7 @@ function tick(dt){
  if(!PAUSED&&!G.sleeping){updPlayer(dt);updZombies(dt);updStats(dt);updSpawn(dt);NOISE.length=0;saveT-=dt;if(saveT<=0){saveT=45;saveGame()}
   groanT-=dt;if(groanT<=0){groanT=rnd(2,6);const n=Z.find(z=>!z.dead&&Math.hypot(z.x-P.x,z.z-P.z)<12);if(n)sfx('groan')}}
  else if(G.sleeping){updStats(0)}
- updDoors(dt);updFx(dt);updCamera(dt);updCutaway();updLight();updHUD(dt);if(redT>0){redT=Math.max(0,redT-dt);$('red').style.opacity=redT}
+ updDoors(dt);updFx(dt);updMarkers(dt,performance.now());updCamera(dt);updCutaway(dt);updLight();updHUD(dt);if(redT>0){redT=Math.max(0,redT-dt);$('red').style.opacity=redT}
  // visibility culling of far zombies
  for(const z of Z){const d=Math.abs(z.x-P.x)+Math.abs(z.z-P.z);z.g.visible=d<34/OPT.zoom}}
 async function main(){resize();$('loadT').textContent='Cargando el pueblo...';await buildWorld();buildGrid();$('loadT').textContent='Cargando sobrevivientes...';await loadChars();initPlayer();
