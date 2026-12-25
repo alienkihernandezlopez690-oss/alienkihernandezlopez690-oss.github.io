@@ -2693,7 +2693,7 @@ function zoneSprites(key) {
 function zoneState(key) { if (!G.zs) G.zs = {}; return G.zs[key] || (G.zs[key] = { seed: (Math.random() * 2 ** 31) | 0, visited: false, enemies: [], drops: [], seen: null }); }
 function ensureGen(key) { // genera (una vez por partida) el mapa aleatorio de la zona
   const Z = ZONES[key]; if (!Z.gen) return; const S = zoneState(key);
-  if (!S.mj) S.mj = genDungeon(S.seed, Z.gen);
+  if (!S.mj) S.mj = genDungeon(S.seed, { ...Z.gen, wp: !!Z.wp });
   Assets.maps[key] = S.mj; const g = S.mj.gen; Z.exits = g.exits; Z.start = g.start; if (Z.wp) Z.wp = g.wp || Z.wp;
 }
 function saveZoneState() { // al salir: guarda vivos, botín en el suelo y lo explorado
@@ -2771,7 +2771,7 @@ async function spawnGen(key) { // salas de la mazmorra aleatoria: grupos, campeo
   const U = UNIQUES[key] || { type: pick(pool) };
   const place = (r) => World.nearestFree(G.map, r.x + rnd(0.5, r.w - 0.5), r.y + rnd(0.5, r.h - 0.5), 3);
   for (const r of rooms) {
-    const packs = r.w * r.h > 50 ? 2 : 1;
+    const packs = r.w * r.h > 60 ? 2 : 1;
     for (let k = 0; k < packs; k++) {
       pack++;
       if (r === uRoom && k === 0) { // único con séquito
@@ -2781,7 +2781,7 @@ async function spawnGen(key) { // salas de la mazmorra aleatoria: grupos, campeo
         for (let i = 0; i < 4; i++) { const p = World.nearestFree(G.map, c[0] + rnd(-1.6, 1.6), c[1] + rnd(-1.6, 1.6), 3); if (p) await spawnEnemy(U.type === 'minotaur' ? pick(pool) : U.type, p[0], p[1], { pack, tier: 'minion' }); }
         continue;
       }
-      const champ = Math.random() < 0.16; const type = pick(pool); const mod = pick(GEN_MODS); const n = champ ? irnd(3, 4) : irnd(2, 5);
+      const champ = Math.random() < 0.16; const type = pick(pool); const mod = pick(GEN_MODS); const n = champ ? irnd(3, 4) : irnd(2, 4);
       const c = place(r); if (!c) continue;
       for (let i = 0; i < n; i++) { const p = World.nearestFree(G.map, c[0] + rnd(-1.4, 1.4), c[1] + rnd(-1.4, 1.4), 3); if (!p) continue;
         if (Math.hypot(p[0] - G.hero.x, p[1] - G.hero.y) < 7) continue;
@@ -3245,7 +3245,7 @@ const UI = {
   // ---------- tienda ----------
   openShop(kind) {
     this.shopKind = kind; this.cur = 'shop';
-    if (kind === 'herrero') { if (!this.shopStock || this.shopLvl !== G.hero.d.lvl) { this.shopLvl = G.hero.d.lvl; this.shopStock = []; for (let i = 0; i < 14; i++) { const il = G.hero.d.lvl + 1; const it = genLoot(il, 1); if (it.rar === 'unico') it.rar = 'magico'; this.shopStock.push(makeItem(it.base, Math.random() < 0.35 ? 'magico' : 'normal', il)); } } }
+    if (kind === 'herrero') { if (!this.shopStock || this.shopLvl !== G.hero.d.lvl) { this.shopLvl = G.hero.d.lvl; this.shopStock = []; for (let i = 0; i < 14; i++) { const il = G.hero.d.lvl + 1; let it = genLoot(il, 1); for (let t = 0; t < 8 && !classAllows(it); t++) it = genLoot(il, 1); if (it.rar === 'unico') it.rar = 'magico'; this.shopStock.push(makeItem(it.base, Math.random() < 0.35 ? 'magico' : 'normal', il)); } } }
     this.renderPanel();
   },
   renderShop() {
