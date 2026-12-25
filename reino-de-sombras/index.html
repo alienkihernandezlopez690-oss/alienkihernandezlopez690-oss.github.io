@@ -160,7 +160,7 @@ button:disabled{filter:grayscale(1) brightness(.5)}
 .tfoot{position:absolute;bottom:2vh;font:max(11px,1.7vh) Roboto;color:#8a7c64}
 #loading{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh}
 #loading .lt{font:700 4vh var(--ser);color:#c8a46a}
-#loading .lb{width:30vw;height:6px;border:1px solid #6a5034}#loading .lb div{height:100%;width:100%;background:linear-gradient(90deg,#3a2a1c,#c8a46a,#3a2a1c);background-size:200% 100%;animation:lb 1s linear infinite}
+#loading .lb{width:30vw;height:6px;border:1px solid #6a5034;position:relative}#loading .lb .lp{position:absolute;left:0;top:0;bottom:0;width:0;background:#e8c070;box-shadow:0 0 6px #e8a040;transition:width .2s}#loading .lb div{height:100%;width:100%;background:linear-gradient(90deg,#3a2a1c,#c8a46a,#3a2a1c);background-size:200% 100%;animation:lb 1s linear infinite}
 @keyframes lb{to{background-position:-200% 0}}
 
 /* modo compacto (teléfono horizontal) */
@@ -173,7 +173,26 @@ button:disabled{filter:grayscale(1) brightness(.5)}
 .compact .pgrid{grid-template-rows:repeat(4,92px);grid-template-columns:repeat(3,96px);gap:8px}
 .compact .pbox{max-height:700px;padding:14px 20px}
 .compact .ptitle{font-size:24px;margin-bottom:4px}.compact .tabs{margin-bottom:8px}
-#rot{display:none;position:fixed;inset:0;z-index:99;background:#000;color:#c8a46a;font:700 22px Georgia,serif;align-items:center;justify-content:center;text-align:center;padding:20px}@media (orientation:portrait) and (max-width:900px){#rot{display:flex}}</style></head><body><canvas id="game"></canvas>
-<div id="rot">Gira el teléfono en horizontal ↻</div>
-<script>document.addEventListener('pointerdown',function f(){try{var d=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&d.requestFullscreen){d.requestFullscreen({navigationUI:'hide'}).then(function(){screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){})}).catch(function(){})}}catch(e){}},{once:true});</script><script src="app.js?v=121bf198"></script>
-<script>if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js")}</script></body></html>
+#rot{display:none;position:fixed;inset:0;z-index:99;background:#000;color:#c8a46a;font:700 22px Georgia,serif;align-items:center;justify-content:center;text-align:center;padding:20px}@media (orientation:portrait) and (max-width:900px){#rot{display:flex}}#boot{position:fixed;inset:0;z-index:200;background:#000 radial-gradient(ellipse at 50% 40%,#2a1a10 0,#000 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;color:#c8a46a;font-family:Georgia,serif;text-align:center;padding:4vh 6vw}
+#boot .b1{font-size:4.2vh;letter-spacing:.5em;color:#a88a5a}#boot .b2{font-size:11vh;font-weight:700;letter-spacing:.08em;color:#d8b070;text-shadow:0 0 18px #a0602080,0 3px 0 #000}
+#boot .bb{width:min(46vw,420px);height:8px;border:1px solid #6a5034;background:#140c06;margin-top:2vh}#boot .bb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7a5020,#e8c070);box-shadow:0 0 8px #e8a040;transition:width .25s}
+#boot .bt{font-size:2.8vh;color:#b89a6a;min-height:3.4vh}#boot .be{display:none;max-width:80vw;font-size:2.8vh;line-height:1.4;color:#ffb090;background:#200c08;border:1px solid #803020;padding:2vh 3vw;border-radius:6px}
+#boot .be button{display:block;margin:1.6vh auto 0;font:700 2.8vh Georgia,serif;color:#1a0e06;background:#d8b070;border:0;border-radius:4px;padding:1vh 4vw}</style></head><body><canvas id="game"></canvas>
+<div id="rot">Gira el tel&#233;fono en horizontal &#8635;</div>
+<div id="boot"><div class="b1">REINO DE</div><div class="b2">SOMBRAS</div><div class="bb"><i></i></div><div class="bt">Cargando&#8230;</div><div class="be"></div></div><script>(function(){var B=document.getElementById('boot'),bar=B.querySelector('.bb i'),tx=B.querySelector('.bt'),be=B.querySelector('.be'),t0=Date.now(),last='';
+function esc(s){return String(s).replace(/[<&]/g,function(c){return c=='<'?'&lt;':'&amp;'})}
+window.__boot={set:function(p,t){bar.style.width=Math.round(Math.max(0,Math.min(1,p))*100)+'%';if(t){last=t;tx.textContent=t}},
+error:function(m){if(this.ok)return;B.style.display='flex';be.style.display='block';tx.textContent='';be.innerHTML=esc(m)+'<button onclick="location.reload()">Reintentar</button>'},
+done:function(){this.ok=1;B.style.display='none'},
+lost:function(){try{var k='reino_sombras_v1_opts',o=JSON.parse(localStorage.getItem(k)||'{}');o.quality=o.quality=='baja'||o.quality=='minima'?'minima':'baja';o.fps30=true;o.qualitySet=false;localStorage.setItem(k,JSON.stringify(o));typeof saveGame=='function'&&saveGame()}catch(e){}
+this.ok=0;this.error('El tel\u00e9fono reinici\u00f3 los gr\u00e1ficos (poca memoria). Toca Reintentar: el juego seguir\u00e1 en calidad Baja y se conserva tu partida.')}};
+window.onerror=function(m,s,l){if(!__boot.ok)__boot.error('Error al iniciar: '+m+' ('+String(s||'').split('/').pop()+':'+l+')')};
+window.addEventListener('unhandledrejection',function(e){if(!__boot.ok){var r=e.reason;__boot.error('Error al iniciar: '+(r&&r.message||r))}});
+setInterval(function(){if(!__boot.ok&&Date.now()-t0>20000&&be.style.display!='block'&&last.indexOf('lenta')<0)tx.textContent=last+' \u2014 conexi\u00f3n lenta, sigue cargando\u2026'},5000);
+})();</script><script>document.addEventListener('pointerdown',function f(){try{var d=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&d.requestFullscreen){d.requestFullscreen({navigationUI:'hide'}).then(function(){screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){})}).catch(function(){})}}catch(e){}},{once:true});</script><script>(function(){var n=0;function go(){var x=new XMLHttpRequest();x.open('GET','app.js?v=b29f25ea');
+x.onprogress=function(e){__boot.set(0.06*Math.min(1,e.loaded/2000000),'Descargando el juego… '+Math.round(e.loaded/1024)+' KB')};
+x.onload=function(){if(x.status!=200&&x.status!=0)return fail('HTTP '+x.status);var s=document.createElement('script');s.text=x.responseText;document.body.appendChild(s)};
+x.onerror=function(){fail('sin conexi\u00f3n')};x.send()}
+function fail(m){if(++n<4){__boot.set(0,'Reintentando ('+n+')\u2026');setTimeout(go,1500*n)}else __boot.error('No se pudo descargar el juego ('+m+'). Revisa la conexi\u00f3n y toca Reintentar.')}
+__boot.set(0.01,'Descargando el juego\u2026');go()})();
+if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener('load',function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script></body></html>

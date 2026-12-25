@@ -1111,7 +1111,7 @@ void main(void)\r
 // ===== Reino de Sombras — datos del juego (ES) =====
 'use strict';
 const GAME_TITLE = 'Reino de Sombras';
-const VERSION = '1.0';
+const VERSION = '1.1 Lite';
 
 // ---- Zonas (mapas Flare hechos a mano) ----
 const ZONES = {
@@ -1304,28 +1304,78 @@ const NPCS = [
 const XP_TABLE = (() => { const t = [0]; let x = 0; for (let l = 1; l < 40; l++) { x += Math.round(120 * Math.pow(l, 1.55)); t.push(x); } return t; })();
 const CLASS_BASE = { fue: 25, des: 20, vit: 25, ene: 15 };
 
-// ===== Carga de recursos (PWA: archivos; HTML único: base64 embebido) =====
+// ===== Carga de recursos (PWA: archivos con reintentos y progreso; HTML único: binario embebido) =====
 'use strict';
 const MIME = { webp: 'image/webp', ogg: 'audio/ogg', json: 'application/json', ttf: 'font/ttf', woff2: 'font/woff2', png: 'image/png' };
 const _blobUrls = {};
+// HTML único (Lite): cada recurso va en <script type="text/x-bin" id="a:NOMBRE"> con sus bytes crudos; la página se
+// declara windows-1252 (biyección byte<->carácter) y se escapan 00/0D/3C/01 como 01,(b+0x40). ~2% de sobrecoste frente al 33% de base64.
+const _W1252 = [0x20AC, 0x81, 0x201A, 0x192, 0x201E, 0x2026, 0x2020, 0x2021, 0x2C6, 0x2030, 0x160, 0x2039, 0x152, 0x8D, 0x17D, 0x8F, 0x90, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x2DC, 0x2122, 0x161, 0x203A, 0x153, 0x9D, 0x17E, 0x178];
+let _REV = null;
+function _decodeBin(str) {
+  if (!_REV) { _REV = new Uint8Array(0x2200); _W1252.forEach((c, i) => { _REV[c] = 0x80 + i; }); }
+  const n = str.length; const out = new Uint8Array(n); let j = 0;
+  for (let i = 0; i < n; i++) {
+    let c = str.charCodeAt(i);
+    if (c > 0x7F && (c < 0xA0 || c > 0xFF)) c = _REV[c] || 0x3F;
+    else if (c === 1) c = (str.charCodeAt(++i) & 0xFF) - 0x40;
+    out[j++] = c;
+  }
+  return out.subarray(0, j);
+}
+function _inlineBytes(name) {
+  const el = document.getElementById('a:' + name); if (!el) return null;
+  const u8 = _decodeBin(el.textContent); el.remove(); return u8;
+}
 function assetUrl(name) {
   if (_blobUrls[name]) return _blobUrls[name];
+  if (window.__BIN) {
+    const u8 = _inlineBytes(name);
+    if (u8) { const ext = name.split('.').pop(); _blobUrls[name] = URL.createObjectURL(new Blob([u8], { type: MIME[ext] || 'application/octet-stream' })); return _blobUrls[name]; }
+  }
   if (window.__INLINE && window.__INLINE[name]) {
-    if (!_blobUrls[name]) {
-      const b64 = window.__INLINE[name]; const bin = atob(b64); const n = bin.length; const u8 = new Uint8Array(n);
-      for (let i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
-      const ext = name.split('.').pop();
-      _blobUrls[name] = URL.createObjectURL(new Blob([u8], { type: MIME[ext] || 'application/octet-stream' }));
-      if (ext !== 'ogg') delete window.__INLINE[name]; // libera memoria
-    }
+    const b64 = window.__INLINE[name]; const bin = atob(b64); const n = bin.length; const u8 = new Uint8Array(n);
+    for (let i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    const ext = name.split('.').pop();
+    _blobUrls[name] = URL.createObjectURL(new Blob([u8], { type: MIME[ext] || 'application/octet-stream' }));
+    delete window.__INLINE[name];
     return _blobUrls[name];
   }
   return 'assets/' + name;
 }
-async function fetchJSON(name) { const r = await fetch(assetUrl(name)); return r.json(); }
-async function fetchBuf(name) { const r = await fetch(assetUrl(name)); return r.arrayBuffer(); }
-function loadImage(name) {
-  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('img ' + name)); im.src = assetUrl(name); });
+// progreso global de descargas (para la barra de carga)
+const Net = {
+  pending: 0, done: 0, onChange: null,
+  begin() { this.pending++; this.onChange && this.onChange(); },
+  end() { this.done++; this.onChange && this.onChange(); },
+  reset() { this.pending = 0; this.done = 0; },
+};
+const _sleep = ms => new Promise(r => setTimeout(r, ms));
+async function _fetchRetry(name, kind, quiet) {
+  const url = assetUrl(name); let err;
+  if (!quiet) Net.begin();
+  try {
+    for (let a = 0; a < 4; a++) {
+      try { const r = await fetch(url); if (!r.ok && r.status !== 0) throw new Error('HTTP ' + r.status); return kind === 'json' ? await r.json() : await r.arrayBuffer(); }
+      catch (e) { err = e; if (url.startsWith('blob:')) break; await _sleep(800 * (a + 1)); }
+    }
+  } finally { if (!quiet) Net.end(); }
+  throw new Error('No se pudo descargar ' + name + ' (' + (err && err.message) + ')');
+}
+async function fetchJSON(name) { return _fetchRetry(name, 'json'); }
+async function fetchBuf(name) { return _fetchRetry(name, 'buf'); }
+function _loadImageOnce(url) {
+  return new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => rej(new Error('img')); im.src = url; });
+}
+async function loadImage(name) {
+  const url = assetUrl(name); Net.begin();
+  try {
+    for (let a = 0; a < 4; a++) {
+      try { const im = await _loadImageOnce(a ? url + (url.startsWith('blob:') ? '' : (url.includes('?') ? '&' : '?') + 'r=' + a) : url); return im; }
+      catch (e) { if (url.startsWith('blob:')) break; await _sleep(800 * (a + 1)); }
+    }
+  } finally { Net.end(); }
+  throw new Error('No se pudo cargar la imagen ' + name + '. Revisa la conexión.');
 }
 
 const Assets = {
@@ -1334,37 +1384,48 @@ const Assets = {
     this.meta = await fetchJSON('meta.json');
     progress && progress(0.05);
   },
-  async page(file) {
-    if (this.base[file]) return this.base[file];
-    const im = await loadImage(file);
-    const bt = PIXI.BaseTexture.from(im, { scaleMode: PIXI.SCALE_MODES.LINEAR, mipmap: PIXI.MIPMAP_MODES.OFF });
-    this.base[file] = bt; return bt;
+  _pend: {},
+  page(file, res) { // res<1: atlas reducido (Lite); se dibuja al tamaño original
+    if (this.base[file]) return Promise.resolve(this.base[file]);
+    if (this._pend[file]) return this._pend[file];
+    return this._pend[file] = loadImage(file).then(im => {
+      const bt = PIXI.BaseTexture.from(im, { scaleMode: PIXI.SCALE_MODES.LINEAR, mipmap: PIXI.MIPMAP_MODES.OFF, resolution: res || 1 });
+      this.base[file] = bt; delete this._pend[file]; return bt;
+    }, e => { delete this._pend[file]; throw e; });
   },
-  async loadGroup(g) { // g: {pages, anims}
-    const bts = []; for (const p of g.pages) bts.push(await this.page(p));
-    g._bt = bts; return g;
+  async loadGroup(g) { // g: {pages, anims, res?}
+    if (g._bt) return g; if (g._loading) return g._loading;
+    g._loading = Promise.all(g.pages.map(p => this.page(p, g.res))).then(bts => { g._bt = bts; g._loading = null; return g; }, e => { g._loading = null; throw e; });
+    return g._loading;
   },
+  rect(r, fr) { return r && r !== 1 ? new PIXI.Rectangle(fr[1] / r, fr[2] / r, fr[3] / r, fr[4] / r) : new PIXI.Rectangle(fr[1], fr[2], fr[3], fr[4]); },
   frameTex(g, fr) { // fr: [page,x,y,w,h,ox,oy]
     if (!fr) return null;
-    if (!fr._t) fr._t = new PIXI.Texture(g._bt[fr[0]], new PIXI.Rectangle(fr[1], fr[2], fr[3], fr[4]));
+    if (!fr._t) fr._t = new PIXI.Texture(g._bt[fr[0]], this.rect(g.res, fr));
     return fr._t;
   },
-  async map(key) { if (!this.maps[key]) this.maps[key] = await fetchJSON('map_' + key + '.json'); return this.maps[key]; },
-  async tileset(ts) {
-    const T = this.meta.tiles[ts]; if (T._bt) return T;
-    T._bt = []; for (const p of T.pages) T._bt.push(await this.page(p));
-    T._tex = {}; T._anim = {};
-    for (const id in T.tiles) { const f = T.tiles[id]; T._tex[id] = { t: new PIXI.Texture(T._bt[f[0]], new PIXI.Rectangle(f[1] + 0.0, f[2], f[3], f[4])), ox: f[5], oy: f[6], w: f[3], h: f[4] }; }
-    for (const id in T.anims) {
-      const base = T.tiles[id]; if (!base) continue;
-      T._anim[id] = T.anims[id].map(a => ({ t: new PIXI.Texture(T._bt[a[0]], new PIXI.Rectangle(a[1], a[2], a[3], a[4])), ms: a[5] }));
-    }
-    return T;
+  release(g) { // libera memoria de GPU de un grupo (enemigos de otra zona)
+    if (!g || !g._bt) return;
+    for (const k in g.anims) for (const a in g.anims[k]) { const S = g.anims[k][a]; if (S && S.f) for (const d of S.f) for (const fr of d) if (fr && fr._t) { fr._t.destroy(false); delete fr._t; } }
+    for (const bt of g._bt) bt.destroy(); g._bt = null;
+    for (const p of g.pages) delete this.base[p];
   },
-  async heroLayer(name) { const g = this.meta.hero[name]; if (!g) return null; if (!g._bt) await this.loadGroup(g); return g; },
-  async enemy(spr) { const g = this.meta.enemies[spr]; if (!g._bt) await this.loadGroup(g); return g; },
-  async fx() { const g = this.meta.fx; if (!g._bt) await this.loadGroup(g); return g; },
-  async npcs() { const g = this.meta.npcs; if (!g._bt) await this.loadGroup(g); return g; },
+  async map(key) { if (!this.maps[key]) this.maps[key] = await fetchJSON('map_' + key + '.json'); return this.maps[key]; },
+  tileset(ts) {
+    const T = this.meta.tiles[ts]; if (T._tex) return Promise.resolve(T);
+    if (T._loading) return T._loading;
+    return T._loading = (async () => {
+      T._bt = await Promise.all(T.pages.map(p => this.page(p, T.res)));
+      const r = T.res || 1; const tex = {}, anim = {};
+      for (const id in T.tiles) { const f = T.tiles[id]; tex[id] = { t: new PIXI.Texture(T._bt[f[0]], this.rect(r, f)), ox: f[5], oy: f[6], w: f[3] / r, h: f[4] / r }; }
+      for (const id in T.anims) { if (!T.tiles[id]) continue; anim[id] = T.anims[id].map(a => ({ t: new PIXI.Texture(T._bt[a[0]], this.rect(r, a)), ms: a[5] })); }
+      T._anim = anim; T._tex = tex; T._loading = null; return T;
+    })().catch(e => { T._loading = null; throw e; });
+  },
+  async heroLayer(name) { const g = this.meta.hero[name]; if (!g) return null; return this.loadGroup(g); },
+  async enemy(spr) { return this.loadGroup(this.meta.enemies[spr]); },
+  fx() { const g = this.meta.fx; return g._bt ? Promise.resolve(g) : this.loadGroup(g); },
+  async npcs() { return this.loadGroup(this.meta.npcs); },
 };
 
 // ===== Audio (WebAudio para efectos, <audio> para música) =====
@@ -1378,10 +1439,10 @@ const Sound = {
   },
   async preload(keys) {
     if (!this.ctx) return;
-    await Promise.all(keys.map(async k => {
-      if (this.buf[k]) return;
-      try { const ab = await fetchBuf(k + '.ogg'); this.buf[k] = await new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej)); } catch (e) { /* sin audio */ }
-    }));
+    const q = keys.filter(k => !this.buf[k]); // de 4 en 4 para no ahogar conexiones lentas
+    const worker = async () => { while (q.length) { const k = q.shift();
+      try { const ab = await _fetchRetry(k + '.ogg', 'buf', true); this.buf[k] = await new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej)); } catch (e) { /* sin audio */ } } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
   },
   play(k, v = 1, rate = 1) {
     if (!this.on || !this.ctx || !this.buf[k]) return;
@@ -1399,6 +1460,7 @@ const Sound = {
   },
   stopLoops() { for (const k in this.loops) { try { this.loops[k].s.stop(); } catch (e) {} } this.loops = {}; },
   playMusic(k) {
+    const al = Assets.meta && Assets.meta.musicAlias; if (k && al && al[k]) k = al[k];
     if (this.musicKey === k) return; this.musicKey = k;
     const old = this.music; if (old) { const o = old; let v = o.volume; const iv = setInterval(() => { v -= 0.05; if (v <= 0) { o.pause(); clearInterval(iv); } else o.volume = v; }, 60); }
     if (!k) { this.music = null; return; }
@@ -1422,7 +1484,11 @@ attribute vec2 aVertexPosition; attribute vec2 aUvs;
 uniform mat3 translationMatrix; uniform mat3 projectionMatrix; varying vec2 vUv;
 void main(){ vUv=aUvs; gl_Position=vec4((projectionMatrix*translationMatrix*vec3(aVertexPosition,1.0)).xy,0.0,1.0); }`;
 const POST_FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 vUv;
 uniform sampler2D uWorld; uniform sampler2D uLight;
 uniform float uTime; uniform vec2 uCam; uniform vec2 uSize; uniform vec4 uMist; uniform float uVig;
@@ -1456,6 +1522,27 @@ void main(){
   c = mix(c, uFlash.rgb, uFlash.a);
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
+// Variante Baja: sin niebla fbm, viñeta barata (sin pow), mediump suficiente
+const POST_FRAG_LOW = `
+precision mediump float;
+varying vec2 vUv;
+uniform sampler2D uWorld; uniform sampler2D uLight;
+uniform float uVig; uniform vec3 uTint; uniform vec4 uFlash; uniform float uSat; uniform float uCon; uniform float uBloom; uniform vec3 uSky;
+void main(){
+  vec3 c = texture2D(uWorld, vUv).rgb;
+  vec3 L = texture2D(uLight, vUv).rgb * 1.6;
+  c *= L;
+  float t = 1.0 - vUv.y; c += t*t*uSky*0.0035;
+  float l = dot(c, vec3(0.299,0.587,0.114));
+  c = mix(vec3(l), c, uSat) * uTint;
+  c = (c - 0.5)*uCon + 0.5;
+  c += max(L - vec3(1.05), vec3(0.0)) * uBloom;
+  vec2 d = (vUv - 0.5) * vec2(2.0, 1.84);
+  float r = clamp((length(d) - 0.45)/0.9, 0.0, 1.0);
+  c *= 1.0 - uVig * r * r;
+  c = mix(c, uFlash.rgb, uFlash.a);
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+}`;
 const OUTLINE_FRAG = `
 varying vec2 vTextureCoord; uniform sampler2D uSampler; uniform highp vec4 inputSize; uniform vec4 uColor; uniform float uThick;
 void main(){
@@ -1473,19 +1560,51 @@ void main(){
   gl_FragColor = c + vec4(uColor.rgb, 1.0) * o;
 }`;
 
+// res: función del devicePixelRatio (resolución interna; el lienzo se escala a pantalla)
 const QUALITY = {
-  alta: { res: 2.0, mist: true, outline: true, lightDiv: 3 },
-  media: { res: 1.5, mist: true, outline: true, lightDiv: 4 },
-  baja: { res: 1.0, mist: false, outline: false, lightDiv: 4 },
+  alta: { res: d => Math.min(d, 2), mist: true, outline: true, lightDiv: 3, maxLights: 99, parts: 1 },
+  media: { res: d => Math.min(d * 0.75, 1.5), mist: true, outline: true, lightDiv: 4, maxLights: 12, parts: 1 },
+  // Baja: ~0.6x de los píxeles físicos (1.2 en un teléfono dpr 2), sin niebla ni contorno, 4 luces, partículas limitadas
+  baja: { res: d => Math.max(1, Math.min(d * 0.6, 1.25)), mist: false, outline: false, lightDiv: 4, maxLights: 4, parts: 0.5, low: true },
+  // Mínima (solo automática si Baja va lenta): dpr 1
+  minima: { res: d => 1, mist: false, outline: false, lightDiv: 5, maxLights: 3, parts: 0.35, low: true },
 };
+function qualityRes(q) { const d = window.devicePixelRatio || 1; return Math.max(0.5, Math.round(q.res(d) * 100) / 100); }
+// GPU débil: Mali-G5x/G3x/T, Adreno <=610, PowerVR, etc. (o poca RAM)
+function detectWeakGPU() {
+  const info = { renderer: '', weak: false, webgl: 0, maxTex: 0 };
+  try {
+    const c = document.createElement('canvas'); let gl = c.getContext('webgl2'); info.webgl = gl ? 2 : 0;
+    if (!gl) { gl = c.getContext('webgl') || c.getContext('experimental-webgl'); info.webgl = gl ? 1 : 0; }
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      info.renderer = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      info.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      const lose = gl.getExtension('WEBGL_lose_context'); lose && lose.loseContext();
+    }
+  } catch (e) { }
+  const r = info.renderer;
+  const weakRe = /Mali-(G5\d|G3\d|G7[1-2]|T\d|4\d\d)|Adreno \(TM\) ([1-5]\d\d|6[0-1]\d)|PowerVR|SGX|Vivante|IMG|SwiftShader|llvmpipe|Software/i;
+  const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
+  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  info.weak = weakRe.test(r) || (mobile && (mem <= 4 || cores <= 4));
+  return info;
+}
 
 const R = {
   app: null, W: 0, H: 0, res: 1, zoom: 1, cam: [0, 0], shake: 0, shakeT: 0, flash: [0, 0, 0, 0], time: 0,
   init(canvas, quality) {
-    this.q = QUALITY[quality] || QUALITY.media;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.q.res);
-    this.app = new PIXI.Application({ view: canvas, resizeTo: window, resolution: dpr, autoDensity: true, antialias: false,
-      backgroundColor: 0x000000, powerPreference: 'high-performance', autoStart: false, sharedTicker: false });
+    this.qName = QUALITY[quality] ? quality : 'media'; this.q = QUALITY[this.qName];
+    const dpr = qualityRes(this.q);
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; window.__boot && __boot.lost && __boot.lost(); }, false);
+    canvas.addEventListener('webglcontextrestored', () => { location.reload(); }, false);
+    const opts = { view: canvas, width: window.innerWidth, height: window.innerHeight, resolution: dpr, autoDensity: true, antialias: false,
+      backgroundColor: 0x000000, powerPreference: 'high-performance', autoStart: false, sharedTicker: false };
+    try { this.app = new PIXI.Application(opts); }
+    catch (e) { // WebGL2 falló: reintenta forzando WebGL1
+      PIXI.settings.PREFER_ENV = PIXI.ENV.WEBGL; this.app = new PIXI.Application(opts);
+    }
+    if (this.app.renderer.type !== PIXI.RENDERER_TYPE.WEBGL) throw new Error('WEBGL');
     this.renderer = this.app.renderer; this.res = dpr;
     this.world = new PIXI.Container(); this.ground = new PIXI.Container(); this.decals = new PIXI.Container();
     this.objs = new PIXI.Container(); this.objs.sortableChildren = true; this.fxTop = new PIXI.Container();
@@ -1495,11 +1614,20 @@ const R = {
     this.post = null; this.makeRTs();
     window.addEventListener('resize', () => setTimeout(() => this.makeRTs(), 50));
     this.gpool = []; this.opool = []; this.lpool = [];
+    window.addEventListener('orientationchange', () => setTimeout(() => this.makeRTs(), 250));
     this.outline = new PIXI.Filter(undefined, OUTLINE_FRAG, { uColor: new Float32Array([1.0, 0.82, 0.55, 0.55]), uThick: 1.6 });
     this.outline.padding = 4; this.outline.resolution = dpr;
     PIXI.BitmapFont.from('dmg', { fontFamily: 'Arial Black, Arial, sans-serif', fontSize: 46, fontWeight: '900', fill: '#ffffff', stroke: '#140a04', strokeThickness: 7,
       dropShadow: true, dropShadowDistance: 3, dropShadowAlpha: 0.6, dropShadowBlur: 2 },
       { chars: [['0', '9'], ['A', 'Z'], ' ¡!.-+%ÍÁÉÓÚ'], resolution: Math.min(2, dpr * 1.2) });
+  },
+  setQuality(name) { // cambio en caliente (auto-calidad)
+    if (!QUALITY[name] || name === this.qName) return;
+    this.qName = name; this.q = QUALITY[name]; const res = qualityRes(this.q);
+    this.res = res; this.renderer.resolution = res; this.outline.resolution = res;
+    if (this.post) { this.app.stage.removeChild(this.post); this.post.destroy(); this.post = null; }
+    this.makeRTs();
+    if (window.G && G.hero && G.hero.node) G.hero.node.filters = this.q.outline ? [this.outline] : null;
   },
   makeRTs() {
     const W = window.innerWidth, H = window.innerHeight; this.W = W; this.H = H;
@@ -1511,8 +1639,8 @@ const R = {
       const geo = new PIXI.Geometry().addAttribute('aVertexPosition', [0, 0, 1, 0, 1, 1, 0, 1], 2).addAttribute('aUvs', [0, 0, 1, 0, 1, 1, 0, 1], 2).addIndex([0, 1, 2, 0, 2, 3]);
       this.postU = { uWorld: this.worldRT, uLight: this.lightRT, uTime: 0, uCam: [0, 0], uSize: [W, H], uMist: [120, 125, 150, 0.5], uVig: 0.75,
         uTint: [1.03, 0.97, 1.0], uFlash: [0, 0, 0, 0], uSat: 0.92, uCon: 1.1, uBloom: 0.35, uSky: [0, 0, 0], uLow: this.q.mist ? 0 : 1 };
-      this.post = new PIXI.Mesh(geo, PIXI.Shader.from(POST_VERT, POST_FRAG, this.postU));
-      this.app.stage.addChild(this.post, this.overlay);
+      this.post = new PIXI.Mesh(geo, PIXI.Shader.from(POST_VERT, this.q.low ? POST_FRAG_LOW : POST_FRAG, this.postU));
+      this.app.stage.addChildAt(this.post, 0); if (!this.overlay.parent) this.app.stage.addChild(this.overlay);
     }
     this.post.scale.set(W, H);
     this.post.shader.uniforms.uWorld = this.worldRT; this.post.shader.uniforms.uLight = this.lightRT; this.post.shader.uniforms.uSize = [W, H];
@@ -1540,9 +1668,12 @@ const R = {
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return PIXI.Texture.from(c);
   },
   // ---- luces por frame ----
-  lightIdx: 0,
-  beginLights() { this.lightIdx = 0; },
-  addLight(x, y, radius, col, inten, dy = -40) { // radio en px de mundo
+  lightIdx: 0, lbuf: [],
+  beginLights() { this.lightIdx = 0; this.lbuf.length = 0; },
+  addLight(x, y, radius, col, inten, dy = -40) { // se acumulan; endLights dibuja las N más cercanas a la cámara
+    this.lbuf.push([x, y, radius, col, inten, dy]);
+  },
+  _drawLight(x, y, radius, col, inten, dy) { // radio en px de mundo
     let s = this.lpool[this.lightIdx];
     if (!s) { s = new PIXI.Sprite(this.lightTex); s.anchor.set(0.5); s.blendMode = PIXI.BLEND_MODES.ADD; this.lights.addChild(s); this.lpool.push(s); }
     this.lightIdx++;
@@ -1554,7 +1685,16 @@ const R = {
       this.lightIdx++; s2.position.copyFrom(s.position); s2.scale.set(s.scale.x * 0.7, s.scale.y * 0.7); s2.tint = s.tint; s2.alpha = Math.min(1, inten - 1); s2.visible = true;
     }
   },
-  endLights() { for (let i = this.lightIdx; i < this.lpool.length; i++) this.lpool[i].visible = false; },
+  endLights() {
+    const B = this.lbuf, max = this.q.maxLights;
+    if (B.length > max) { // la primera (héroe) siempre; el resto por cercanía al centro de cámara
+      const [cx, cy] = toMap(this.cam[0], this.cam[1] + 55); const first = B[0]; const rest = B.slice(1);
+      rest.sort((a, b) => (Math.abs(a[0] - cx) + Math.abs(a[1] - cy)) - (Math.abs(b[0] - cx) + Math.abs(b[1] - cy)));
+      B.length = 0; B.push(first, ...rest.slice(0, max - 1));
+    }
+    for (const l of B) this._drawLight(l[0], l[1], l[2], l[3], l[4], l[5]);
+    for (let i = this.lightIdx; i < this.lpool.length; i++) this.lpool[i].visible = false;
+  },
   // ---- mapa con culling ----
   drawMap(map, T, now, heroKey, heroScr) {
     const z = this.zoom; const hw = this.W / 2 / z, hh = this.H / 2 / z;
@@ -1644,6 +1784,7 @@ const EXTRA_OBJS = { // braseros / decoración añadidos (dun:167 = brasero anim
 };
 
 const World = {
+  async preload(key) { const mj = await Assets.map(key); await Assets.tileset(mj.ts); if (mj.ts === 'grass') await Assets.tileset('dun'); },
   async load(key) {
     const Z = ZONES[key]; const mj = await Assets.map(key);
     const T = await Assets.tileset(mj.ts);
@@ -1797,7 +1938,7 @@ function itemLines(it) { // líneas de descripción (texto, color)
 'use strict';
 const G = {
   state: 'title', zoneKey: null, zone: null, map: null, hero: null, enemies: [], npcs: [], projs: [], fx: [], drops: [], floaters: [], decals: [],
-  opts: { quality: 'media', sound: true, shake: true, labels: true }, quests: {}, wps: { pueblo: true }, time: 0, paused: false,
+  opts: { quality: 'media', sound: true, shake: true, labels: true, qualitySet: false }, quests: {}, wps: { pueblo: true }, time: 0, paused: false,
   target: null, hover: null, portal: null, dirty: false, killCount: {}, stats: { frames: 0, draw: 0 }, loading: false, inspect: null,
 };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -1945,7 +2086,7 @@ function updFx(dt) {
 // partículas de sangre / chispas (Graphics-free: sprites de brillo)
 const parts = [];
 function burst(x, y, n, col, opts = {}) {
-  if (G.opts.quality === 'baja') n = Math.ceil(n / 2);
+  const PQ = R.q.parts || 1; if (PQ < 1) { n = Math.ceil(n * PQ); const cap = PQ < 0.5 ? 24 : 40; if (parts.length + n > cap) n = Math.max(0, cap - parts.length); }
   for (let i = 0; i < n; i++) {
     const s = new PIXI.Sprite(R.glowTex); s.anchor.set(0.5); const sz = rnd(0.08, 0.2) * (opts.size || 1); s.scale.set(sz); s.tint = col;
     if (opts.add) s.blendMode = PIXI.BLEND_MODES.ADD;
@@ -2338,8 +2479,17 @@ function bossAI(e, d, dt) {
 }
 
 // ---------------- Zonas ----------------
+// tipos de enemigo (sprites) que necesita una zona
+function zoneSprites(key) {
+  const t = new Set((ZONE_POOLS[key] || []).map(k => ENEMY_TYPES[k].spr));
+  const U = UNIQUES[key]; if (U) t.add(ENEMY_TYPES[U.type].spr);
+  if (key === 'cementerio') t.add(ENEMY_TYPES.cursed_grave.spr);
+  if (key === 'catacumbas3') t.add(ENEMY_TYPES.knight_boss.spr);
+  return t;
+}
 async function changeZone(key, at) {
   G.loading = true; UI.loading(true, ZONES[key].name);
+  try { await preloadZone(key); } catch (e) { G.loading = false; UI.loading(false); UI.toast('Error de conexión: ' + e.message, '#ff8060'); throw e; }
   // limpia
   for (const e of G.enemies) removeEnemy(e); G.enemies = [];
   for (const n of G.npcs) { n.node.destroy({ children: true }); n.shadow.destroy(); } G.npcs = [];
@@ -2377,6 +2527,16 @@ async function changeZone(key, at) {
   if (Z.wpAt) lab('Piedra de Portal', Z.wpAt[0], Z.wpAt[1], '#9fb8ff');
   UI.zoneChanged(); UI.loading(false); G.loading = false; saveGame();
   UI.banner(Z.name);
+}
+async function preloadZone(key) { // descarga por zona con barra de progreso
+  Net.reset(); Net.onChange = () => UI.progress(Net.done / Math.max(1, Net.pending));
+  const need = zoneSprites(key);
+  // libera de la GPU los enemigos de otras zonas
+  for (const spr in Assets.meta.enemies) if (!need.has(spr) && Assets.meta.enemies[spr]._bt) Assets.release(Assets.meta.enemies[spr]);
+  const jobs = [World.preload(key), Assets.fx()];
+  for (const spr of need) jobs.push(Assets.enemy(spr));
+  if (key === 'pueblo') jobs.push(Assets.npcs());
+  await Promise.all(jobs); Net.onChange = null;
 }
 async function spawnZone(key) {
   const pool = ZONE_POOLS[key]; const ev = G.map.events.filter(e => e.kind === 'enemy'); let pack = 0;
@@ -2449,8 +2609,9 @@ async function startGame(save) {
   const h = { x: 0, y: 0, dir: 5, anim: 'stance', at: 0, state: 'idle', cds: {}, shieldT: 0 };
   h.d = save ? save.d : newHeroData(); G.quests = save ? save.quests : { q1: 'active', q4: 'active' }; G.qprog = save ? (save.qprog || {}) : {}; G.wps = save ? save.wps : { pueblo: true };
   h.st = calcStats(h.d); h.hp = save ? Math.max(1, save.hp) : h.st.maxHp; h.mp = save ? save.mp : h.st.maxMp;
-  G.hero = h; createHeroNode(h); await refreshHeroGfx();
-  await Sound.preload(['swing1', 'swing2', 'swing3', 'male_hit', 'male_die', 'level_up', 'no_mana', 'loot', 'click', 'coins', 'potion', 'inv_metal', 'inv_leather', 'inv_gem', 'inv_cloth', 'fireball', 'burn', 'quake', 'thunder', 'shock', 'shield', 'block', 'shoot', 'heal', 'freeze', 'teleport', 'warcry', 'stairs', 'step1', 'step2', 'step3', 'step4',
+  G.hero = h; UI.loading(true, 'Preparando al héroe…'); Net.reset(); Net.onChange = () => UI.progress(Net.done / Math.max(1, Net.pending));
+  createHeroNode(h); await refreshHeroGfx(); Net.onChange = null;
+  Sound.preload(['swing1', 'swing2', 'swing3', 'male_hit', 'male_die', 'level_up', 'no_mana', 'loot', 'click', 'coins', 'potion', 'inv_metal', 'inv_leather', 'inv_gem', 'inv_cloth', 'fireball', 'burn', 'quake', 'thunder', 'shock', 'shield', 'block', 'shoot', 'heal', 'freeze', 'teleport', 'warcry', 'stairs', 'step1', 'step2', 'step3', 'step4',
     'zombie_hit', 'zombie_die', 'zombie_phys', 'zombie_ment', 'skeleton_hit', 'skeleton_die', 'skeleton_phys', 'skeleton_critdie', 'goblin_hit', 'goblin_die', 'goblin_phys', 'minotaur_hit', 'minotaur_die', 'minotaur_phys', 'grave_hit', 'grave_die', 'grave_attack', 'antlion_hit', 'antlion_die', 'antlion_phys', 'merchant_m1', 'merchant_m2', 'merchant_f1', 'merchant_f2', 'door', 'heartbeat']);
   G.state = 'play'; UI.showHud(true);
   await changeZone('pueblo');
@@ -2573,7 +2734,7 @@ const UI = {
 </div>
 <div id="toasts"></div>
 <div id="title" class="hidden"></div>
-<div id="loading" class="hidden"><div class="lt"></div><div class="lb"><div></div></div></div>`);
+<div id="loading" class="hidden"><div class="lt"></div><div class="lb"><div></div><i class="lp"></i></div></div>`);
     this.hud = $('#hud'); this.wrap = $('#hudwrap');
     this.orbs = { hp: this.mkOrb('.orb.hp', 'hud_liq_red.webp'), mp: this.mkOrb('.orb.mp', 'hud_liq_blue.webp') };
     this.layout(); window.addEventListener('resize', () => this.layout());
@@ -2629,7 +2790,8 @@ const UI = {
     j.addEventListener('pointerup', end); j.addEventListener('pointercancel', end);
   },
   showHud(on) { this.hud.classList.toggle('hidden', !on); },
-  loading(on, txt) { const l = $('#loading'); l.classList.toggle('hidden', !on); if (txt) $('.lt', l).textContent = txt; },
+  loading(on, txt) { const l = $('#loading'); l.classList.toggle('hidden', !on); if (txt) $('.lt', l).textContent = txt; if (on) this.progress(0); },
+  progress(p) { const b = $('#loading .lp'); if (b) b.style.width = Math.round(Math.max(0, Math.min(1, p)) * 100) + '%'; },
   toast(txt, col) { if (this._lt === txt && performance.now() - this._ltT < 1500) return; this._lt = txt; this._ltT = performance.now(); const t = el('div', 'toast', txt); if (col) t.style.color = col; $('#toasts').appendChild(t); setTimeout(() => t.classList.add('out'), 2800); setTimeout(() => t.remove(), 3400); while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove(); },
   banner(txt) { if (G.noBanner) return; const b = $('#banner'); b.textContent = txt; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); },
   zoneChanged() { $('#mmtitle').textContent = G.zone.name; this.mmBase = null; },
@@ -2848,11 +3010,24 @@ const UI = {
   options(back) {
     const D = $('#dialog'); D.classList.remove('hidden'); G.paused = G.state === 'play';
     const o = G.opts; const row = (k, lbl, vals) => `<div class="opt"><span>${lbl}</span>${vals.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${String(o[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-    D.innerHTML = `<div class="dbox menu"><div class="dbody"><h4>Opciones</h4>${row('quality', 'Calidad gráfica', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']])}${row('sound', 'Sonido', [[true, 'Sí'], [false, 'No']])}${row('shake', 'Temblor de pantalla', [[true, 'Sí'], [false, 'No']])}${row('labels', 'Nombres de objetos', [[true, 'Siempre'], [false, 'Cerca']])}
-      <p class="sm">La calidad cambia la resolución, la niebla y el contorno del héroe. Se aplica al recargar.</p><div class="dopts"><button data-a="back">Volver</button></div></div></div>`;
+    D.innerHTML = `<div class="dbox menu"><div class="dbody"><h4>Opciones</h4>${row('quality', 'Calidad gráfica', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja'], ['minima', 'Mínima']])}${row('fps30', 'Límite de FPS', [[true, '30'], [false, '60']])}${row('sound', 'Sonido', [[true, 'Sí'], [false, 'No']])}${row('shake', 'Temblor de pantalla', [[true, 'Sí'], [false, 'No']])}${row('labels', 'Nombres de objetos', [[true, 'Siempre'], [false, 'Cerca']])}
+      <p class="sm">La calidad cambia la resolución, la niebla, las luces y el contorno del héroe. «Baja» y 30 FPS van mejor en teléfonos sencillos.${G.gpu && G.gpu.renderer ? '<br>GPU: ' + G.gpu.renderer.replace(/</g, '') : ''}</p>
+      ${!window.__BIN && 'caches' in window && navigator.serviceWorker && navigator.serviceWorker.controller ? '<div class="dopts"><button data-a="dl">Descargar todo para jugar sin conexión</button></div>' : ''}
+      <div class="dopts"><button data-a="back">Volver</button></div></div></div>`;
+    const dl = $('[data-a=dl]', D); if (dl) dl.onclick = () => this.downloadAll(dl);
     D.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; let v = b.dataset.v; if (v === 'true') v = true; if (v === 'false') v = false;
-      const oldQ = o.quality; o[k] = v; saveOpts(); if (k === 'sound') Sound.setOn(v); this.click(); this.options(back); if (k === 'quality' && v !== oldQ) { saveGame(); setTimeout(() => location.reload(), 300); } });
+      const oldQ = o.quality; o[k] = v; if (k === 'quality') { o.qualitySet = true; if (v !== oldQ) R.setQuality(v); } saveOpts(); if (k === 'sound') Sound.setOn(v); this.click(); this.options(back); });
     $('[data-a=back]', D).onclick = () => { D.classList.add('hidden'); G.paused = false; back && back(); };
+  },
+  async downloadAll(btn) { // guarda todos los recursos en la caché del service worker
+    if (this._dl) return; this._dl = true;
+    try {
+      const list = await (await fetch('files.json', { cache: 'no-store' })).json(); const c = await caches.open(list.cache);
+      let done = 0; const q = list.files.slice();
+      const w = async () => { while (q.length) { const f = q.shift(); try { if (!(await c.match(f))) { const r = await fetch(f); if (r.ok) await c.put(f, r); } } catch (e) { } done++; btn.textContent = 'Descargando… ' + Math.round(done / list.files.length * 100) + '%'; } };
+      await Promise.all([w(), w()]); btn.textContent = 'Listo: el juego funciona sin conexión';
+    } catch (e) { btn.textContent = 'Error al descargar. Prueba de nuevo.'; }
+    this._dl = false;
   },
   credits(back) {
     const D = $('#dialog'); D.classList.remove('hidden');
@@ -2956,12 +3131,26 @@ function updPortalVisual() {
 }
 
 let last = 0, fpsAcc = 0, fpsN = 0;
+const Perf = { t: 0, n: 0, warm: 0, checks: 0 };
 function frame(ts) {
   requestAnimationFrame(frame);
-  if (G.manualStep) return;
-  const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+  if (G.manualStep || R.lost) return;
+  if (G.opts.fps30 && ts - last < 30) return; // límite 30 FPS (ahorra batería y GPU)
+  const raw = (ts - last) / 1000 || 0.016; const dt = Math.min(0.05, raw); last = ts;
   tick(dt);
-  fpsAcc += dt; fpsN++; if (fpsAcc > 1) { G.fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
+  fpsAcc += raw; fpsN++; if (fpsAcc > 1) { G.fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
+  autoQuality(raw);
+}
+// Auto-calidad: mide los primeros segundos de juego y baja la calidad si va lenta
+function autoQuality(raw) {
+  if (G.opts.qualitySet || G.forcedQ || G.state !== 'play' || G.paused || G.loading || document.hidden) { Perf.t = Perf.n = 0; Perf.warm = 0; return; }
+  if (Perf.warm < 1.5) { Perf.warm += raw; return; } // ignora subidas de texturas al entrar
+  Perf.t += Math.min(raw, 0.25); Perf.n++;
+  if (Perf.t < 4) return;
+  const fps = Perf.n / Perf.t; Perf.t = Perf.n = 0; Perf.checks++;
+  const q = R.qName; const cap = G.opts.fps30 ? 30 : 60;
+  if ((q === 'alta' || q === 'media') && fps < 42) { R.setQuality('baja'); G.opts.quality = 'baja'; G.opts.fps30 = true; saveOpts(); UI.toast('Calidad gráfica: Baja (automático)', '#c8a46a'); Perf.warm = 0; }
+  else if (q === 'baja' && fps < cap * 0.8) { R.setQuality('minima'); G.opts.quality = 'minima'; G.opts.fps30 = true; saveOpts(); UI.toast('Calidad gráfica: Mínima (automático)', '#c8a46a'); Perf.warm = 0; }
 }
 function tick(dt, noRender) {
   if (G.state !== 'play' || !G.map || G.loading) { if (G.state !== 'play') UI.titleTick && UI.titleTick(dt); return; }
@@ -3052,25 +3241,56 @@ function pickAt(px, py, mx, my) {
 }
 
 // ---------------- Arranque ----------------
+const BOOT_ERR = {
+  WEBGL: 'Tu navegador no tiene los gráficos WebGL activos, y el juego los necesita. Actualiza Google Chrome desde Play Store; si sigue igual, en Chrome abre Configuración › Sistema y activa «Usar aceleración de hardware».',
+  BIN: 'El archivo se abrió con una codificación de texto distinta y los datos del juego no se pueden leer. Ábrelo directamente con Google Chrome (no con un visor de HTML) o usa la versión online.',
+  TEX: 'La GPU de este teléfono no admite texturas de 2048 px, necesarias para el juego.',
+};
+function bootUI() { // index.html define window.__boot (barra + errores); en modo dev se usa el cargador del juego
+  return window.__boot || { set(p, t) { UI.loading && UI.loading(true, t); }, error(e) { console.error(e); }, done() { } };
+}
 async function boot() {
-  const qs = new URLSearchParams(location.search);
-  loadOpts(); if (qs.get('q')) G.opts.quality = qs.get('q');
-  UI.init();
-  UI.loading(true, 'Cargando…');
-  Sound.init(); Sound.setOn(G.opts.sound);
-  try { const f = new FontFace('BonaNova', `url(${assetUrl('font_bona_bold.woff2')})`); await f.load(); document.fonts.add(f); } catch (e) { }
-  try { const f = new FontFace('BonaNovaR', `url(${assetUrl('font_bona.woff2')})`); await f.load(); document.fonts.add(f); } catch (e) { }
-  await Assets.init();
-  R.init(document.getElementById('game'), G.opts.quality);
-  Input.init(R.app.view);
-  await Assets.fx(); await Assets.tileset('grass'); await Assets.tileset('dun');
-  await Assets.heroLayer('default_chest');
-  UI.loading(false);
-  requestAnimationFrame(frame);
-  setInterval(() => Input.updKeys(), 16);
-  if (qs.has('demo')) { G.demoNoSave = qs.get('demo') !== 'save'; await startGame(null); }
-  else UI.showTitle();
-  window.__ready = true;
+  const B = bootUI(); const qs = new URLSearchParams(location.search);
+  try {
+    loadOpts();
+    if (window.__BIN) { // comprueba que el HTML se abrió con la codificación correcta
+      const c = _inlineBytes('__canary'); let ok = c && c.length === 256; if (ok) for (let i = 0; i < 256; i++) if (c[i] !== i) { ok = false; break; }
+      if (!ok) throw new Error('BIN');
+    }
+    const gpu = detectWeakGPU(); G.gpu = gpu; console.log('[gpu]', gpu.renderer, 'webgl' + gpu.webgl, 'maxTex', gpu.maxTex, gpu.weak ? 'DÉBIL' : '');
+    if (!gpu.webgl) throw new Error('WEBGL');
+    if (gpu.maxTex && gpu.maxTex < 2048) throw new Error('TEX');
+    if (qs.get('q')) { G.opts.quality = qs.get('q'); G.forcedQ = true; }
+    else if (!G.opts.qualitySet) { // primera vez (o nunca elegida): automática según la GPU
+      G.opts.quality = gpu.weak ? 'baja' : (G.opts.quality === 'minima' || G.opts.quality === 'baja' ? G.opts.quality : 'media');
+      if (gpu.weak && G.opts.fps30 === undefined) G.opts.fps30 = true;
+    }
+    if (qs.has('fps60')) G.opts.fps30 = false;
+    if (qs.has('webgl1')) PIXI.settings.PREFER_ENV = PIXI.ENV.WEBGL;
+    UI.init();
+    Sound.init(); Sound.setOn(G.opts.sound);
+    B.set(0.08, 'Cargando letras…');
+    const font = (fam, file) => Promise.race([new FontFace(fam, `url(${assetUrl(file)})`).load().then(f => document.fonts.add(f)), _sleep(6000)]).catch(() => { });
+    await Promise.all([font('BonaNova', 'font_bona_bold.woff2'), font('BonaNovaR', 'font_bona.woff2')]);
+    B.set(0.15, 'Cargando datos…');
+    await Assets.init();
+    R.init(document.getElementById('game'), G.opts.quality);
+    Input.init(R.app.view);
+    // solo lo necesario para la pantalla de título (cementerio de fondo); el resto se carga por zona
+    Net.reset(); Net.onChange = () => B.set(0.2 + 0.75 * Net.done / Math.max(1, Net.pending), 'Cargando el mundo… ' + Net.done + '/' + Net.pending);
+    await Promise.all([Assets.map('cementerio'), Assets.tileset('grass'), Assets.tileset('dun')]);
+    Net.onChange = null;
+    B.set(1, 'Listo');
+    requestAnimationFrame(frame);
+    setInterval(() => Input.updKeys(), 16);
+    if (qs.has('demo')) { G.demoNoSave = qs.get('demo') !== 'save'; await startGame(null); }
+    else await UI.showTitle();
+    B.done();
+    window.__ready = true;
+  } catch (e) {
+    console.error(e);
+    B.error(BOOT_ERR[e && e.message] || ('No se pudo iniciar el juego: ' + (e && e.message || e)));
+  }
 }
 // Ganchos de prueba / demo
 window.__game = G;
@@ -3091,6 +3311,7 @@ window.__cmd = {
   pickAll: () => { for (const d of [...G.drops]) { if (d.gold || d.item || d.potion) pickup(d); } },
   hookGL: () => { const gl = R.renderer.gl; const de = gl.drawElements.bind(gl), da = gl.drawArrays.bind(gl); R.dc = 0; gl.drawElements = (...a) => { R.dc++; return de(...a); }; gl.drawArrays = (...a) => { R.dc++; return da(...a); }; },
   draws: () => { R.dc = 0; tick(1 / 60); return R.dc; },
+  quality: (q) => R.setQuality(q), q: () => ({ q: R.qName, res: R.res, W: R.W, H: R.H, gpu: G.gpu, fps30: G.opts.fps30 }),
   stats: () => ({ fps: G.fps, draws: R.drawCalls || 0, enemies: G.enemies.length, sprites: R.objs.children.length + R.ground.children.length }),
 };
-window.addEventListener('load', boot);
+if (document.readyState === 'complete') setTimeout(boot, 0); else window.addEventListener('load', boot);
