@@ -758,9 +758,9 @@ TPL.B={w:9.5,d:8,mat:'sid',
   [-4.75,4,4.75,4,[[2.2,3.2,'door'],[6.6,7.8,'win']]],[0.75,-4,0.75,4,[[5.4,6.4,'gap']],1],[0.75,-0.2,4.75,-0.2,[[0.3,1.2,'gap']],1]],
  furn:[['Couch_Medium1',-2.6,-3.4,0],['Bookshelf',0.45,-1.9,-Math.PI/2,'c:shelf'],['Kitchen_Fridge',-4.3,2.5,Math.PI/2,'c:fridge'],['Kitchen_Oven',-4.35,1.8,Math.PI/2,'c:oven'],['Kitchen_Cabinet1',-4.35,1.24,Math.PI/2,'c:kitchen'],['Kitchen_2Drawers',-4.35,0.68,Math.PI/2,'c:kitchen'],
   ['Table_RoundLarge',-1.9,1.2,0,'c:table'],['Chair_2',-1.9,2.1,Math.PI],['Houseplant_1',0.35,3.55,0],['Bathroom_Toilet',1.25,-2.7,Math.PI/2],['Bathroom_Sink',2.85,-3.65,0,'c:med'],['Bathroom_Bathtub',4.15,-2.1,0],
-  ['Bed_King',3.3,2.2,Math.PI/2,'bed'],['NightStand_1',1.3,0.3,0,'c:night']],
+  ['Bed_King',3.3,2.2,Math.PI/2,'bed'],['NightStand_1',4.4,0.55,0,'c:night']],
  lamps:[[-1.8,0],[2.8,2.0]]};
-CNAME.table='Mesa';LOOT.table=[['chips',0.3],['soda',0.3],['pills',0.15],['flash',0.12],['knife',0.15],['water',0.2],['choco',0.25],['apple',0.25],['bread',0.15]];
+CNAME.table='Mesa';TPL.G.furn=TPL.G.furn.map(f=>f[0]==='Kitchen_Cabinet1'?(f[2]>1.5?['Kitchen_Cabinet1',-3.95,0.26,Math.PI/2,'c:gascounter']:['Kitchen_Cabinet1',-3.95,-0.3,Math.PI/2,'c:gascounter']):f);LOOT.table=[['chips',0.3],['soda',0.3],['pills',0.15],['flash',0.12],['knife',0.15],['water',0.2],['choco',0.25],['apple',0.25],['bread',0.15]];
 // --- zombie speeds like PZ (sandbox option) ---
 const ZSP={lentos:[0.6,0.9,0.05],normal:[0.95,1.35,0.12],rapidos:[1.7,2.2,0.25],corredores:[3.0,3.6,1]};
 function zSpeed(fast){const s=ZSP[OPT.zsp||'normal']||ZSP.normal;if(Math.random()<s[2]&&(OPT.zsp||'normal')!=='corredores')return rnd(1.9,2.3)*(OPT.zsp==='rapidos'?1.35:1);return rnd(s[0],s[1])}
