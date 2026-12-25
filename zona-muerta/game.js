@@ -320,7 +320,7 @@ function killZombie(z){z.dead=true;z.state='dead';G.kills++;z.mix.stopAllAction(
 function knockdown(z,t){z.down=t;z.state='down';z.mix.stopAllAction();z.cur=null;z.inner.rotation.x=-Math.PI/2;z.inner.position.y=0.12}
 function standUp(z){z.inner.rotation.x=0;z.inner.position.y=0;z.state=z.tgt?'chase':'idle';playZ(z,'Idle',0.01)}
 let pathBudget=0;
-function zSees(z){const dx=P.x-z.x,dz=P.z-z.z,d=Math.hypot(dx,dz);const night=isNight();let R=night?(G.flashOn?13:6):16;if(P.sneak)R*=0.55*(1-0.04*(G.sk?G.sk.sneak:0));if(houseAt(P.x,P.z)!==houseAt(z.x,z.z))R*=0.7;if(d>R)return false;
+function zSees(z){const dx=P.x-z.x,dz=P.z-z.z,d=Math.hypot(dx,dz);const night=isNight();let R=night?(G.flashOn?13:6):16;R*=wxSight();if(P.sneak)R*=0.55*(1-0.04*(G.sk?G.sk.sneak:0));if(houseAt(P.x,P.z)!==houseAt(z.x,z.z))R*=0.7;if(d>R)return false;
  if(d>2.5){let a=Math.atan2(dx,dz)-z.ry;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>1.2&&z.state!=='chase')return false}return los(z.x,z.z,P.x,P.z,true)}
 function updZombies(dt){pathBudget=3;const px=P.x,pz=P.z;
  for(const z of Z){if(z.dead)continue;const dx=px-z.x,dz=pz-z.z,dist=Math.hypot(dx,dz);const far=dist>24/OPT.zoom;
@@ -347,7 +347,7 @@ function updZombies(dt){pathBudget=3;const px=P.x,pz=P.z;
    if(z.wander){const ddx=z.wander.x-z.x,ddz=z.wander.z-z.z,dd=Math.hypot(ddx,ddz);if(dd>0.3){mvx=ddx/dd;mvz=ddz/dd;sp=Math.min(z.spd*0.5,0.6)}else z.wander=null}}
   // banging doors/windows
   if(z.bang){z.bangT-=dt;faceTo(z,z.bang.cx-z.x,z.bang.cz-z.z,dt*5);if(z.bangT<=0){z.bangT=1.3;bangHit(z,z.bang);playZ(z,'Attack',0.1);z.act.Attack&&(z.act.Attack.reset().play())}
-   if(z.bang.done||Math.hypot(z.bang.cx-z.x,z.bang.cz-z.z)>1.3||z.state!=='chase'){z.bang=null}mvx=mvz=0;sp=0}
+   if(!z.bang||z.bang.done||Math.hypot(z.bang.cx-z.x,z.bang.cz-z.z)>1.3||z.state!=='chase'){z.bang=null}mvx=mvz=0;sp=0}
   if(sp>0){z.x+=mvx*sp*dt;z.z+=mvz*sp*dt;faceTo(z,mvx,mvz,dt*5);collide(z,0.28,'z');
    // stuck detection
    const prog=Math.hypot(z.x-z.lastX,z.z-z.lastZ);if(prog<sp*dt*0.3){z.stuck+=dt;if(z.stuck>0.45&&z.state==='chase'){z.stuck=0;const s=nearBlockSeg(z.x,z.z,0.9);if(s)startBang(z,s);else{z.path=null;z.pathT=0}}}else z.stuck=Math.max(0,z.stuck-dt)
@@ -588,7 +588,7 @@ function updPlayer(dt){if(G.dead){P.mix.update(dt);return}
  if(P.state==='hit'){P.hitT-=dt;if(P.hitT<=0)P.state='idle';sp*=0.4}
  P.moving=m>0.15&&!G.sleeping;P.curSp=sp*Math.min(1,m);
  if(P.moving){wx/=m;wz/=m;const k=Math.min(1,m);P.x+=wx*sp*k*dt;P.z+=wz*sp*k*dt;if(P.state!=='attack'){const t=Math.atan2(wx,wz);let d=t-P.ry;d=Math.atan2(Math.sin(d),Math.cos(d));P.ry+=d*Math.min(1,dt*12)}
-  P.stepT=(P.stepT||0)-dt;if(P.stepT<=0){P.stepT=0.45;noise(P.x,P.z,(P.sprint?10:P.running?6:P.sneak?0.8:2.5)*(1-0.06*(G.sk?G.sk.sneak:0)))}}
+  P.stepT=(P.stepT||0)-dt;if(P.stepT<=0){P.stepT=P.sprint?0.28:P.running?0.34:P.sneak?0.6:0.5;stepSfx();noise(P.x,P.z,(P.sprint?10:P.running?6:P.sneak?0.8:2.5)*(1-0.06*(G.sk?G.sk.sneak:0)))}}
  collide(P,0.3,'p');
  if(P.state==='idle'||P.state==='move'){P.state=P.moving?'move':'idle';if(P.moving){const an=P.sneak?'crouch_walk_loop':P.running?'run_loop':'walk_loop';playP(an,0.25,natTS(an,P.curSp,P.sneak?1:P.sprint?1.25:P.running?0.9:1.0))}else playP(P.sneak?'crouch_idle_loop':'idle_loop',0.35)}
  P.obj.position.set(P.x,0,P.z);P.obj.rotation.y=P.ry;P.mix.update(dt)}
@@ -641,7 +641,7 @@ function tick(dt){
  if(!PAUSED&&!G.sleeping){updPlayer(dt);updZombies(dt);updStats(dt);updSpawn(dt);NOISE.length=0;saveT-=dt;if(saveT<=0){saveT=45;saveGame()}
   groanT-=dt;if(groanT<=0){groanT=rnd(2,6);const n=Z.find(z=>!z.dead&&Math.hypot(z.x-P.x,z.z-P.z)<12);if(n)sfx('groan')}}
  else if(G.sleeping){updStats(0,0)}
- updDoors(dt);updFx(dt);updVision(dt);updShow(dt);updMarkers(dt,performance.now());updCamera(dt);updCutaway(dt);updLight();updHUD(dt);if(redT>0){redT=Math.max(0,redT-dt);$('red').style.opacity=redT}
+ updDoors(dt);updFx(dt);updVision(dt);updShow(dt);updMarkers(dt,performance.now());updCamera(dt);updCutaway(dt);updLight();updV17(dt);updHUD(dt);if(redT>0){redT=Math.max(0,redT-dt);$('red').style.opacity=redT}
  // visibility culling of far zombies
  for(const z of Z){const d=Math.abs(z.x-P.x)+Math.abs(z.z-P.z);z.g.visible=d<34/OPT.zoom&&(z.dead||z.seen!==false)}}
 async function main(){resize();$('loadT').textContent='Cargando el pueblo...';await buildWorld();buildGrid();$('loadT').textContent='Cargando sobrevivientes...';await loadChars();initPlayer();
@@ -827,5 +827,67 @@ function updShow(dt){showT-=dt;if(showT>0)return;showT=0.5;if(!G)return;G.ground
 function dropItem(it){G.ground=G.ground||[];let pl=G.ground.find(p=>Math.hypot(p.x-P.x,p.z-P.z)<0.8);const fx=Math.sin(P.ry)*0.45,fz=Math.cos(P.ry)*0.45;if(!pl){pl={x:P.x+fx,z:P.z+fz,items:[],type:'ground',name:'Suelo'};G.ground.push(pl)}pl.items.push(it);showT=0;msg('Soltaste '+IT[it.id].n.toLowerCase())}
 const _at15=allTargets;allTargets=function(){const L=_at15();if(G&&G.ground){G.ground=G.ground.filter(p=>p.items.length);for(const pl of G.ground)L.push({k:'cont',C:pl,x:pl.x,z:pl.z,y:0.2,r:1.4,l:pl.items.length===1?'Recoger '+IT[pl.items[0].id].n.toLowerCase():'Recoger del suelo'})}return L};
 const _ri16=refreshInv;refreshInv=function(){_ri16();showT=0};
+
+// ================= v1.7: sound, weather, alarms, helicopter, rot =================
+function noise(x,z,r){NOISE.push({x,z,r:r*(1-0.3*(G&&G.wx?G.wx.rain:0))})}
+function wxSight(){if(!G||!G.wx)return 1;return 1-0.4*G.wx.fog-0.2*G.wx.rain}
+const _i15b=initV15;initV15=function(g){_i15b(g);g.wx=g.wx||{rain:0,fog:0,tr:0,tf:0,h:-1};g.alarmsDone=g.alarmsDone||[];g.heli=g.heli||{day:2+Math.floor(Math.random()*4),hour:9+Math.floor(Math.random()*8),done:false}};
+// ---------- audio helpers ----------
+let NB=null;function noiseBuf(){if(!NB){NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}return NB}
+function panOf(x,z){const [sx]=screenOf(x,1,z);return clamp((sx/innerWidth)*2-1,-0.9,0.9)}
+function outNode(v,pan){const g=AC.createGain();g.gain.value=v;let last=g;if(AC.createStereoPanner&&pan!==undefined){const p=AC.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(AC.destination)}else g.connect(AC.destination);return g}
+function stepSfx(){if(!AC||OPT.mute)return;const inside=!!houseAt(P.x,P.z);const v=(P.sneak?0.25:P.sprint?1:0.6)*(inside?0.09:0.06);const s=AC.createBufferSource();s.buffer=noiseBuf();const f=AC.createBiquadFilter();f.type=inside?'bandpass':'lowpass';f.frequency.value=inside?700+Math.random()*200:(G.wx&&G.wx.rain>0.3?3500:1600+Math.random()*500);const g=outNode(0);s.connect(f);f.connect(g);const t=AC.currentTime;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.09);s.start(t,Math.random()*1.5,0.1)}
+function groan(z,d){if(!AC||OPT.mute)return;const t=AC.currentTime,dur=rnd(0.7,1.4);const o=AC.createOscillator();o.type='sawtooth';const f0=rnd(65,115)*(z.v%3===1?1.3:1);o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*rnd(0.6,0.85),t+dur);const lf=AC.createOscillator();lf.frequency.value=rnd(5,9);const lg=AC.createGain();lg.gain.value=f0*0.06;lf.connect(lg);lg.connect(o.frequency);
+ const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=rnd(400,700);fl.Q.value=4;const g=outNode(0,panOf(z.x,z.z));o.connect(fl);fl.connect(g);const v=0.13*Math.pow(1-d/20,1.5);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+0.15);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.start(t);lf.start(t);o.stop(t+dur+0.05);lf.stop(t+dur+0.05)}
+let AMB=null;function ambStart(){if(AMB||!AC)return;const mk=(type,f,q)=>{const s=AC.createBufferSource();s.buffer=noiseBuf();s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(AC.destination);s.start();return {g,fl}};
+ const dr=AC.createOscillator();dr.frequency.value=55;const dg=AC.createGain();dg.gain.value=0;const dr2=AC.createOscillator();dr2.frequency.value=82.4;dr2.connect(dg);dr.connect(dg);dg.connect(AC.destination);dr.start();dr2.start();
+ const si=AC.createOscillator();si.type='square';const sg=AC.createGain();sg.gain.value=0;const sl=AC.createOscillator();sl.frequency.value=1.6;const slg=AC.createGain();slg.gain.value=180;sl.connect(slg);slg.connect(si.frequency);si.frequency.value=760;const sf=AC.createBiquadFilter();sf.type='lowpass';sf.frequency.value=2200;si.connect(sf);sf.connect(sg);sg.connect(AC.destination);si.start();sl.start();
+ const he=AC.createBufferSource();he.buffer=noiseBuf();he.loop=true;const hf=AC.createBiquadFilter();hf.type='lowpass';hf.frequency.value=260;const hm=AC.createGain();hm.gain.value=0.5;const hl=AC.createOscillator();hl.frequency.value=11;const hlg=AC.createGain();hlg.gain.value=0.5;hl.connect(hlg);hlg.connect(hm.gain);const hg=AC.createGain();hg.gain.value=0;he.connect(hf);hf.connect(hm);hm.connect(hg);hg.connect(AC.destination);he.start();hl.start();
+ AMB={wind:mk('bandpass',420,0.7),rain:mk('highpass',1200,0.3),drone:dg,siren:sg,heli:hg}}
+function ambUpd(dt){if(!AC)return;ambStart();if(!AMB)return;const m=OPT.mute?0:1,t=AC.currentTime,set=(p,v)=>p.setTargetAtTime(v*m,t,0.4);const inside=!!houseAt(P.x,P.z);
+ set(AMB.wind.g.gain,(0.012+0.02*G.wx.rain)*(inside?0.5:1));set(AMB.rain.g.gain,0.09*G.wx.rain*(inside?0.45:1));
+ const chase=Z.filter(z=>!z.dead&&z.state==='chase'&&Math.hypot(z.x-P.x,z.z-P.z)<12).length;set(AMB.drone.gain,Math.min(0.05,chase*0.012));
+ let sv=0;for(const a of ALARMS){const d=Math.hypot(a.x-P.x,a.z-P.z);sv=Math.max(sv,(a.kind==='car'?0.05:0.07)*Math.max(0,1-d/60))}set(AMB.siren.gain,sv);
+ set(AMB.heli.gain,HELI?0.16*Math.max(0,1-Math.hypot(HELI.g.position.x-P.x,HELI.g.position.z-P.z)/70):0)}
+let grT=1,crT=2;
+// ---------- weather ----------
+const RAIN_N=900;const rainGeo=new T.BufferGeometry();const rainPos=new Float32Array(RAIN_N*6);rainGeo.setAttribute('position',new T.BufferAttribute(rainPos,3));const rainMat=new T.LineBasicMaterial({color:0xb8c8d8,transparent:true,opacity:0,depthWrite:false});const rainL=new T.LineSegments(rainGeo,rainMat);rainL.frustumCulled=false;S.add(rainL);
+const RD=[];for(let i=0;i<RAIN_N;i++)RD.push({x:0,y:-1,z:0});
+function respawnDrop(d){for(let k=0;k<4;k++){d.x=P.x+rnd(-18,18);d.z=P.z+rnd(-18,18);if(!houseAt(d.x,d.z))break}d.y=rnd(4,14)}
+const fogTex=canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h*0.52,w*0.05,w/2,h/2,w*0.72);gr.addColorStop(0,'rgba(150,158,165,0.12)');gr.addColorStop(0.5,'rgba(150,158,165,0.7)');gr.addColorStop(1,'rgba(140,148,155,0.97)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+const fogMat=new T.MeshBasicMaterial({map:fogTex,transparent:true,depthTest:false,depthWrite:false,opacity:0});const fogQ=new T.Mesh(new T.PlaneGeometry(1,1),fogMat);fogQ.renderOrder=999;fogQ.frustumCulled=false;cam.add(fogQ);if(!cam.parent)S.add(cam);
+function wxUpd(dt){const w=G.wx;const hr=Math.floor(G.min/60);if(hr!==w.h){w.h=hr;const hod=hr%24;if(w.tr>0){if(Math.random()<0.22)w.tr=0}else if(Math.random()<0.07)w.tr=rnd(0.4,1);if(w.tf>0){if(hod>10||Math.random()<0.3)w.tf=0}else if(hod>=4&&hod<=8&&Math.random()<0.12)w.tf=rnd(0.5,0.85);if(w.tr>0&&!w._msg){msg('Empieza a llover');w._msg=1}if(w.tr===0)w._msg=0}
+ const k=Math.min(1,dt*0.05);w.rain+= (w.tr-w.rain)*k;w.fog+=(w.tf-w.fog)*k;if(w.rain<0.01)w.rain=w.tr?w.rain:0;
+ rainMat.opacity=0.42*w.rain;rainL.visible=w.rain>0.03;if(rainL.visible){const n=Math.floor(RAIN_N*Math.min(1,w.rain+0.1));for(let i=0;i<RAIN_N;i++){const d=RD[i];if(i>=n){rainPos.fill(0,i*6,i*6+6);continue}d.y-=dt*16;if(d.y<0||Math.abs(d.x-P.x)>20||Math.abs(d.z-P.z)>20)respawnDrop(d);const o=i*6;rainPos[o]=d.x;rainPos[o+1]=d.y;rainPos[o+2]=d.z;rainPos[o+3]=d.x+0.05;rainPos[o+4]=d.y+0.45;rainPos[o+5]=d.z+0.05}rainGeo.attributes.position.needsUpdate=true}
+ const dark=1-0.42*w.rain-0.15*w.fog;sun.intensity*=dark;hemi.intensity*=1-0.2*w.rain;fogMat.opacity=w.fog*0.85+w.rain*0.12;fogQ.visible=fogMat.opacity>0.01;if(fogQ.visible){fogQ.scale.set((cam.right-cam.left)/cam.zoom*1.05,(cam.top-cam.bottom)/cam.zoom*1.05,1);fogQ.position.set(0,0,-1)}
+ if(w.rain>0.5&&!houseAt(P.x,P.z))G.thi=Math.max(0,G.thi-0.00002*dt)}
+// ---------- alarms ----------
+const ALARMS=[];let alT=0;
+function startAlarm(x,z,kind){ALARMS.push({x,z,t:kind==='car'?35:90,kind});msg(kind==='car'?'¡Saltó la alarma del carro!':'¡Saltó la alarma de la casa!');noise(x,z,kind==='car'?40:60);G.pan=Math.min(1,G.pan+0.15)}
+function alarmUpd(dt){alT-=dt;for(let i=ALARMS.length-1;i>=0;i--){const a=ALARMS[i];a.t-=dt;if(a.t<=0)ALARMS.splice(i,1)}if(alT<=0){alT=2;for(const a of ALARMS)noise(a.x,a.z,a.kind==='car'?40:60)}}
+const _ea16=extraAction;extraAction=function(a){
+ if(a.k==='door'&&!a.D.inner&&!a.D.open){const h=a.D.house;if(h&&!h.t.store&&h.tk!=='G'&&!G.alarmsDone.includes(h.id)){G.alarmsDone.push(h.id);if(alarmRoll(h))startAlarm(h.cx,h.cz,'house')}}
+ if(a.k==='climb'){const h=HOUSES.find(h=>h.wins.includes(a.W));if(h&&!G.alarmsDone.includes(h.id)){G.alarmsDone.push(h.id);if(alarmRoll(h))startAlarm(h.cx,h.cz,'house')}}
+ if(a.k==='cont'&&a.C.type==='trunk'&&!a.C.items&&!a.C.alarmed){a.C.alarmed=1;if(Math.random()<0.18)startAlarm(a.C.x,a.C.z,'car')}
+ return _ea16(a)};
+function alarmRoll(h){return ((h.id*7919+13)%100)<28}
+// ---------- helicopter ----------
+let HELI=null,heT=0;
+function buildHeli(){const g=new T.Group();const m=new T.MeshStandardMaterial({color:0x2e3a2a,roughness:0.6}),d=new T.MeshStandardMaterial({color:0x151a14});const body=new T.Mesh(new T.BoxGeometry(1.4,1.2,3.2),m);const tail=new T.Mesh(new T.BoxGeometry(0.3,0.3,3.2),m);tail.position.set(0,0.2,-3);const fin=new T.Mesh(new T.BoxGeometry(0.1,0.9,0.6),m);fin.position.set(0,0.6,-4.5);const glass=new T.Mesh(new T.BoxGeometry(1.2,0.7,0.8),new T.MeshStandardMaterial({color:0x223344,metalness:0.6,roughness:0.2}));glass.position.set(0,0.1,1.5);
+ const rot=new T.Mesh(new T.BoxGeometry(8,0.05,0.3),d);rot.position.y=0.8;const rot2=rot.clone();rot2.rotation.y=Math.PI/2;const rg=new T.Group();rg.add(rot,rot2);rg.position.y=0;g.add(body,tail,fin,glass,rg);g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.userData.rot=rg;S.add(g);return g}
+function heliUpd(dt){const h=G.heli;if(!HELI&&!h.done&&G.day>=h.day&&(G.day>h.day||(G.min/60)%24>=h.hour)){HELI={t:100,ang:0,g:buildHeli(),out:false};HELI.g.position.set(P.x-60,16,P.z-60);msg('Se oye un helicóptero... atrae a los zombis')}
+ if(!HELI)return;HELI.t-=dt;HELI.g.userData.rot.rotation.y+=dt*28;const g=HELI.g;let tx,tz;if(HELI.t>0){HELI.ang+=dt*0.25;tx=P.x+Math.cos(HELI.ang)*7;tz=P.z+Math.sin(HELI.ang)*7}else{tx=P.x+80;tz=P.z+80}
+ const dx=tx-g.position.x,dz=tz-g.position.z,dd=Math.hypot(dx,dz);const sp=Math.min(dd,dt*12);if(dd>0.01){g.position.x+=dx/dd*sp;g.position.z+=dz/dd*sp;g.rotation.y=Math.atan2(dx,dz)}
+ heT-=dt;if(heT<=0&&HELI.t>0){heT=3;noise(g.position.x,g.position.z,55)}
+ if(HELI.t<-12){S.remove(g);HELI=null;h.done=true}}
+// ---------- rot in containers ----------
+const _rl=rollLoot;rollLoot=function(type){const out=_rl(type);if(!G)return out;const E=G.min-9*60,Pc=((G.powerCut||7)-1)*1440;for(const it of out){const d=IT[it.id];if(!d.rot)continue;it.age=type==='fridge'?0.25*Math.min(E,Pc)+1.5*Math.max(0,E-Pc):E;if(it.age>d.rot*1440)it.rotten=true}return out};
+let rotK=-1;function rotUpd(){const k=Math.floor(G.min/120);if(k===rotK)return;if(rotK<0){rotK=k;return}rotK=k;const pw=powerOn();const age=(it,f)=>{const d=IT[it.id];if(!d.rot)return;it.age=(it.age||0)+120*f;if(it.age>d.rot*1440&&!it.rotten){it.rotten=true}};
+ for(const C of CONTS){if(!C.items)continue;const f=C.type==='fridge'?(pw?0.25:1.5):1;for(const it of C.items)age(it,f)}for(const pl of (G.ground||[]))for(const it of pl.items)age(it,1)}
+const _nm17=itName;itName=function(it){let s=_nm17(it);if(it.rotten&&!/podrid/i.test(s))s+=' (podrido)';return s};
+// ---------- main update ----------
+function updV17(dt){if(!G||!G.wx)return;wxUpd(dt);alarmUpd(dt);heliUpd(dt);rotUpd();ambUpd(dt);
+ grT-=dt;if(grT<=0){grT=rnd(0.6,1.6);const near=Z.filter(z=>!z.dead&&z.state!=='down'&&Math.hypot(z.x-P.x,z.z-P.z)<20);if(near.length){const z=pick(near);const d=Math.hypot(z.x-P.x,z.z-P.z);if(Math.random()<(z.state==='chase'?0.8:0.35))groan(z,d)}}
+ crT-=dt;if(crT<=0){crT=rnd(0.8,2.5);if(AC&&!OPT.mute&&isNight()&&G.wx.rain<0.2&&!houseAt(P.x,P.z)){const f=rnd(3900,4500);for(let i=0;i<3;i++)setTimeout(()=>tone(f,0.03,'sine',0.012),i*70)}}}
 main();
 
