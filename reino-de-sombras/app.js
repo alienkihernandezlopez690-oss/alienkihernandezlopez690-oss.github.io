@@ -1111,7 +1111,7 @@ void main(void)\r
 // ===== Reino de Sombras — datos del juego (ES) =====
 'use strict';
 const GAME_TITLE = 'Reino de Sombras';
-const VERSION = '1.2 Lite';
+const VERSION = '1.2.1 Lite';
 
 // ---- Zonas (mapas Flare hechos a mano) ----
 const ZONES = {
@@ -2971,6 +2971,7 @@ const UI = {
     <div class="mbtn" data-a="skills"><img src="${assetUrl('hud_btn_habil.webp')}"><span>Habilid.</span><i id="skdot" class="dot hidden"></i></div>
   </div>
   <div id="sysbtns"><div class="mbtn small" data-a="pause"><img src="${assetUrl('hud_btn_pausa.webp')}"><span>Menú</span></div></div>
+  <div id="botpanel"></div>
   <div class="orb hp"><canvas width="276" height="276"></canvas><div class="olabel">VIDA</div><div class="oval"></div></div>
   <div class="orb mp"><canvas width="276" height="276"></canvas><div class="olabel">MANÁ</div><div class="oval"></div></div>
   <div id="joy"><img class="jbase" src="${assetUrl('hud_joy_base.webp')}"><img class="jthumb" src="${assetUrl('hud_joy_thumb.webp')}"><span>MOVER</span></div>
@@ -3033,9 +3034,15 @@ const UI = {
     this.s = s; const w = this.wrap; w.style.width = W / s + 'px'; w.style.height = H / s + 'px'; w.style.transform = `scale(${s})`;
     this.RW = W / s; this.RH = H / s;
     const compact = this.RH < 820; this.wrap.classList.toggle('compact', compact);
-    const rad = compact ? 152 : 178, angs = compact ? [192, 238, 284, 330] : [186, 232, 278, 324];
-    SKILL_ORDER.forEach((k, i) => { const b = this.hud.querySelector(`.sk[data-k=${k}]`); if (!b) return; const a = angs[i] * Math.PI / 180;
-      b.style.right = (410 - Math.cos(a) * rad - 51) + 'px'; b.style.bottom = (215 - Math.sin(a) * rad - 51) + 'px'; });
+    // v1.2.1: ATACAR en la esquina inferior derecha y las 4 habilidades en arco a su alrededor;
+    // orbes + cinturón + XP en el centro (se desplazan a la izquierda si en pantallas estrechas tocarían las habilidades)
+    const rad = 210, angs = [170, 204, 238, 272], acx = this.RW - 110, acy = 114, half = 303 + 12;
+    const pos = angs.map(d => { const a = d * Math.PI / 180; return [acx + Math.cos(a) * rad, acy - Math.sin(a) * rad]; });
+    let lim = this.RW; for (const [x, y] of pos) if (y - 51 < 150) lim = Math.min(lim, x - 51); lim = Math.min(lim, acx - 74 - 10);
+    const gx = Math.max(-(this.RW / 2 - half - 270), Math.min(0, lim - (this.RW / 2 + half)));
+    this.hud.style.setProperty('--gx', Math.round(gx) + 'px');
+    SKILL_ORDER.forEach((k, i) => { const b = this.hud.querySelector(`.sk[data-k=${k}]`); if (!b) return;
+      b.style.right = (this.RW - pos[i][0] - 51) + 'px'; b.style.bottom = (pos[i][1] - 51) + 'px'; });
   },
   mkOrb(sel, liq) {
     const root = $(sel, this.hud); const c = $('canvas', root); const g = c.getContext('2d'); const o = { root, c, g, liq: new Image(), fr: new Image(), v: -1, val: $('.oval', root) };
@@ -3081,7 +3088,7 @@ const UI = {
       this.acc = 0;
       this.drawOrb(this.orbs.hp, hp, this.t); this.drawOrb(this.orbs.mp, mp, this.t + 2);
       this.orbs.hp.val.textContent = `${Math.ceil(h.hp)}/${h.st.maxHp}`; this.orbs.mp.val.textContent = `${Math.floor(h.mp)}/${h.st.maxMp}`;
-      this.orbs.hp.root.classList.toggle('low', hp < 0.3);
+      this.orbs.hp.root.classList.toggle('low', hp < 0.3); for (const o of [this.orbs.hp, this.orbs.mp]) o.root.classList.toggle('long', o.val.textContent.length > 7);
       const d = h.d; $('#lvl').textContent = d.lvl; $('#gold').textContent = fmt(d.gold);
       const x0 = XP_TABLE[d.lvl - 1], x1 = XP_TABLE[d.lvl]; const xf = clamp((d.xp - x0) / (x1 - x0), 0, 1); $('.xpf').style.width = (xf * 100).toFixed(1) + '%'; $('#xpt').textContent = Math.floor(xf * 100) + '%';
       const cq = currentQuest(); $('#qtext').textContent = cq ? cq.txt : 'Explora las tierras de Lochport';
@@ -3798,7 +3805,7 @@ async function boot() {
     B.set(1, 'Listo');
     requestAnimationFrame(frame);
     setInterval(() => Input.updKeys(), 16);
-    if (qs.has('demo')) { G.demoNoSave = qs.get('demo') !== 'save'; await startGame(null); }
+    if (qs.has('demo')) { G.demoNoSave = qs.get('demo') !== 'save'; await startGame(null, qs.get('cls')); }
     else await UI.showTitle();
     B.done();
     window.__ready = true;

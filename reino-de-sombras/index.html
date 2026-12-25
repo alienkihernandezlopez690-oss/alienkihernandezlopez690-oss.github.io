@@ -39,33 +39,36 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#e8dcc0;fon
 .mbtn span,.sbtn span{font:700 14px Roboto,Arial;color:#dcc8a0;text-shadow:-2px -2px 0 #0a0604,2px -2px 0 #0a0604,-2px 2px 0 #0a0604,2px 2px 0 #0a0604;white-space:nowrap}
 .mbtn.small img{width:56px;height:56px}
 .dot{position:absolute;right:14px;top:2px;width:16px;height:16px;border-radius:50%;background:#ffcc40;box-shadow:0 0 8px #ffcc40}
-/* orbes */
-.orb{bottom:-18px;width:276px;height:276px}
-.orb.hp{left:-4px}.orb.mp{right:-6px}
-.orb canvas{position:absolute;inset:0}
-.olabel{position:absolute;top:-6px;width:100%;text-align:center;font:700 21px var(--ser);text-shadow:-2px -2px 0 #0a0604,2px -2px 0 #0a0604,-2px 2px 0 #0a0604,2px 2px 0 #0a0604}
-.orb.hp .olabel{color:#e67864}.orb.mp .olabel{color:#82aaff}
-.oval{position:absolute;top:118px;width:100%;text-align:center;font:700 23px Roboto,Arial;color:#fff;text-shadow:-2px -2px 0 #0a0604,2px -2px 0 #0a0604,-2px 2px 0 #0a0604,2px 2px 0 #0a0604,0 0 6px #000}
+/* orbes (v1.2.1: pequeños, junto al cinturón, estilo panel inferior de Diablo II) */
+#botpanel{left:calc(50% + var(--gx,0px));bottom:0;width:700px;height:150px;transform:translateX(-50%);pointer-events:none;
+ background:radial-gradient(ellipse 50% 70% at 50% 100%,rgba(6,3,2,.72) 0,rgba(6,3,2,.45) 55%,rgba(6,3,2,0) 100%)}
+.orb{bottom:2px;width:144px;height:144px;pointer-events:none}
+.orb.hp{left:calc(50% + var(--gx,0px) - 303px)}.orb.mp{left:calc(50% + var(--gx,0px) + 159px)}
+.orb canvas{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 6px rgba(0,0,0,.8))}
+.olabel{display:none;position:absolute;top:44px;width:100%;text-align:center;font:700 11px var(--ser);letter-spacing:2px;opacity:.9;text-shadow:-1px -1px 0 #0a0604,1px -1px 0 #0a0604,-1px 1px 0 #0a0604,1px 1px 0 #0a0604,0 0 4px #000}
+.orb.hp .olabel{color:#ffb4a0}.orb.mp .olabel{color:#b8ceff}
+.oval{position:absolute;top:57px;width:100%;text-align:center;font:700 21px Roboto,Arial;letter-spacing:-.3px;color:#fff;text-shadow:-2px -2px 0 #0a0604,2px -2px 0 #0a0604,-2px 2px 0 #0a0604,2px 2px 0 #0a0604,0 0 6px #000}
+.orb.long .oval{font-size:17px;top:60px}
 .orb.low canvas{animation:lowhp 0.8s infinite}
-@keyframes lowhp{50%{filter:brightness(1.35) drop-shadow(0 0 14px #f00)}}
-/* joystick */
-#joy{left:250px;bottom:70px;width:220px;height:220px;pointer-events:auto;touch-action:none}
+@keyframes lowhp{50%{filter:brightness(1.35) drop-shadow(0 0 10px #f00)}}
+/* joystick (v1.2.1: esquina inferior izquierda) */
+#joy{left:40px;bottom:46px;width:220px;height:220px;pointer-events:auto;touch-action:none}
 #joy .jbase{position:absolute;inset:0;width:220px;height:220px}
 #joy .jthumb{position:absolute;left:60px;top:60px;width:100px;height:100px;transition:transform .05s}
-#joy span{position:absolute;bottom:-34px;width:100%;text-align:center;font:700 16px Roboto,Arial;color:rgba(220,200,160,.8);text-shadow:0 0 3px #000,0 0 3px #000}
+#joy span{position:absolute;bottom:-30px;width:100%;text-align:center;font:700 14px Roboto,Arial;letter-spacing:1px;color:rgba(220,200,160,.65);text-shadow:0 0 3px #000,0 0 3px #000}
 /* cinturón y xp */
-#belt{left:50%;bottom:38px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+#belt{left:calc(50% + var(--gx,0px));bottom:36px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
 .bslot{position:relative;width:70px;height:70px;border-radius:8px;background:rgba(20,14,10,.86);border:3px solid #96784b;box-shadow:0 0 0 2px #0a0604}
 .bslot i{position:absolute;left:5px;top:1px;font:700 14px Roboto;color:#c8bea0;font-style:normal;text-shadow:0 0 3px #000;z-index:2}
 .bslot .bic{position:absolute;left:5px;top:5px;width:54px;height:54px;overflow:hidden}
 .bslot b{position:absolute;right:5px;bottom:2px;font:700 18px Roboto;color:#fff;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000;z-index:2}
-#xp{left:50%;bottom:8px;transform:translateX(-50%);width:640px;display:flex;align-items:center;gap:8px}
-.xpb{flex:1;height:13px;background:rgba(10,6,4,.9);border:2px solid #8c6e46;position:relative}
+#xp{left:calc(50% + var(--gx,0px));bottom:10px;transform:translateX(-50%);width:302px;height:18px}
+.xpb{position:absolute;inset:0;background:rgba(10,6,4,.9);border:2px solid #8c6e46;border-radius:3px;box-shadow:0 0 0 2px #0a0604}
 .xpf{position:absolute;left:1px;top:1px;bottom:1px;background:linear-gradient(#f0d070,#a07c28);width:0}
-#xpt{font:700 14px Roboto;color:#dcc88c;text-shadow:0 0 3px #000;width:44px}
+#xpt{position:absolute;inset:0;text-align:center;font:700 12px/18px Roboto;color:#fff4d0;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
 /* botones de acción */
 .abtn,.sbtn{pointer-events:auto;touch-action:none;text-align:center}
-.abtn{right:336px;bottom:141px;width:148px;height:148px}
+.abtn{right:36px;bottom:40px;width:148px;height:148px}
 .abtn img{width:148px;height:148px;filter:drop-shadow(0 0 6px rgba(255,150,40,.4))}
 .abtn span{position:absolute;bottom:-18px;left:0;width:100%;font:700 18px Roboto;color:#ffe1aa;text-shadow:-2px -2px 0 #0a0604,2px -2px 0 #0a0604,-2px 2px 0 #0a0604,2px 2px 0 #0a0604}
 .abtn.press img,.sbtn.press img{transform:scale(.92);filter:brightness(1.4)}
@@ -230,7 +233,7 @@ this.ok=0;this.error('El tel\u00e9fono reinici\u00f3 los gr\u00e1ficos (poca mem
 window.onerror=function(m,s,l){if(!__boot.ok)__boot.error('Error al iniciar: '+m+' ('+String(s||'').split('/').pop()+':'+l+')')};
 window.addEventListener('unhandledrejection',function(e){if(!__boot.ok){var r=e.reason;__boot.error('Error al iniciar: '+(r&&r.message||r))}});
 setInterval(function(){if(!__boot.ok&&Date.now()-t0>20000&&be.style.display!='block'&&last.indexOf('lenta')<0)tx.textContent=last+' \u2014 conexi\u00f3n lenta, sigue cargando\u2026'},5000);
-})();</script><script>document.addEventListener('pointerdown',function f(){try{var d=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&d.requestFullscreen){d.requestFullscreen({navigationUI:'hide'}).then(function(){screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){})}).catch(function(){})}}catch(e){}},{once:true});</script><script>(function(){var n=0;function go(){var x=new XMLHttpRequest();x.open('GET','app.js?v=577040e5');
+})();</script><script>document.addEventListener('pointerdown',function f(){try{var d=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&d.requestFullscreen){d.requestFullscreen({navigationUI:'hide'}).then(function(){screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){})}).catch(function(){})}}catch(e){}},{once:true});</script><script>(function(){var n=0;function go(){var x=new XMLHttpRequest();x.open('GET','app.js?v=8ce2154d');
 x.onprogress=function(e){__boot.set(0.06*Math.min(1,e.loaded/2000000),'Descargando el juego… '+Math.round(e.loaded/1024)+' KB')};
 x.onload=function(){if(x.status!=200&&x.status!=0)return fail('HTTP '+x.status);var s=document.createElement('script');s.text=x.responseText;document.body.appendChild(s)};
 x.onerror=function(){fail('sin conexi\u00f3n')};x.send()}
