@@ -1111,7 +1111,7 @@ void main(void)\r
 // ===== Reino de Sombras — datos del juego (ES) =====
 'use strict';
 const GAME_TITLE = 'Reino de Sombras';
-const VERSION = '1.1 Lite';
+const VERSION = '1.2 Lite';
 
 // ---- Zonas (mapas Flare hechos a mano) ----
 const ZONES = {
@@ -1122,24 +1122,28 @@ const ZONES = {
   cementerio: { name: 'Cementerio de Lochport', level: 2, music: 'm_cemetery', ambient: [100, 100, 142], sky: [70, 30, 45],
     mist: [120, 125, 150, 0.55], amb: 'raven_loop',
     exits: [{ r: [46, 79, 4, 1], to: 'pueblo', at: [43.5, 3.5], label: 'Puerto de Lochport' },
-            { r: [47, 47, 4, 4], to: 'catacumbas1', at: [39.5, 65.5], label: 'Catacumbas de Santa María' }],
+            { r: [47, 47, 4, 4], to: 'catacumbas1', at: null, label: 'Catacumbas de Santa María' },
+            { r: [17, 23, 4, 4], to: 'guarida', at: null, label: 'Guarida Olvidada' }],
     start: [48.5, 76.5], wp: [46.5, 74.5] },
+  // v1.2: Catacumbas 1-2 y la Guarida se generan al azar en cada partida (gen); la Cripta sigue hecha a mano
   catacumbas1: { name: 'Catacumbas · Nivel 1', level: 3, dungeon: true, music: 'm_dungeon', ambient: [56, 52, 70], sky: [0, 0, 0],
-    mist: [60, 60, 75, 0.25], amb: 'cave_loop',
-    exits: [{ r: [38, 68, 2, 2], to: 'cementerio', at: [48.5, 45.5], label: 'Cementerio de Lochport' },
-            { r: [37, 15, 4, 4], to: 'catacumbas2', at: [33.5, 8.5], label: 'Catacumbas · Nivel 2' }],
-    start: [39.5, 65.5], wp: [37.5, 63.5] },
+    mist: [60, 60, 75, 0.25], amb: 'cave_loop', wp: true,
+    gen: { size: 60, rooms: 11, up: { to: 'cementerio', label: 'Cementerio de Lochport', at: [48.5, 45.5] }, down: { to: 'catacumbas2', label: 'Catacumbas · Nivel 2' } },
+    exits: [], start: [30, 30] },
   catacumbas2: { name: 'Catacumbas · Nivel 2', level: 4, dungeon: true, music: 'm_dungeon', ambient: [50, 48, 64], sky: [0, 0, 0],
-    mist: [60, 60, 75, 0.25], amb: 'cave_loop',
-    exits: [{ r: [32, 6, 2, 1], to: 'catacumbas1', at: [39.5, 13.5], label: 'Catacumbas · Nivel 1' },
-            { r: [17, 3, 4, 4], to: 'catacumbas3', at: [8.5, 47.5], label: 'Cripta del Caballero' }],
-    start: [33.5, 8.5], wp: [34.5, 10.5] },
+    mist: [60, 60, 75, 0.25], amb: 'cave_loop', wp: true,
+    gen: { size: 64, rooms: 13, up: { to: 'catacumbas1', label: 'Catacumbas · Nivel 1' }, down: { to: 'catacumbas3', label: 'Cripta del Caballero', at: [8.5, 47.5] } },
+    exits: [], start: [30, 30] },
+  guarida: { name: 'Guarida Olvidada', level: 3, dungeon: true, music: 'm_dungeon', ambient: [52, 60, 52], sky: [0, 0, 0],
+    mist: [60, 75, 60, 0.25], amb: 'cave_loop', wp: null,
+    gen: { size: 52, rooms: 9, up: { to: 'cementerio', label: 'Cementerio de Lochport', at: [18.5, 21.5] } },
+    exits: [], start: [26, 26] },
   catacumbas3: { name: 'Cripta del Caballero', level: 5, dungeon: true, music: 'm_boss', ambient: [46, 42, 58], sky: [0, 0, 0],
     mist: [70, 50, 60, 0.3], amb: 'cave_loop',
-    exits: [{ r: [6, 46, 1, 2], to: 'catacumbas2', at: [15.5, 6.5], label: 'Catacumbas · Nivel 2' }],
+    exits: [{ r: [6, 46, 1, 2], to: 'catacumbas2', at: null, label: 'Catacumbas · Nivel 2' }],
     start: [8.5, 47.5], wp: null, boss: [17.5, 9.5] },
 };
-const ZONE_ORDER = ['pueblo', 'cementerio', 'catacumbas1', 'catacumbas2', 'catacumbas3'];
+const ZONE_ORDER = ['pueblo', 'cementerio', 'catacumbas1', 'catacumbas2', 'catacumbas3', 'guarida'];
 
 // ---- Enemigos ----
 // ai: melee | ranged | caster | grave | boss ; spd tiles/s ; hp/dmg base at level 1 (scaled per zone level)
@@ -1164,18 +1168,26 @@ const ZONE_POOLS = {
   catacumbas1: ['skeleton', 'skeleton_weak', 'skeleton_archer', 'skeleton_mage', 'zombie_dark', 'antlion', 'goblin_elite'],
   catacumbas2: ['skeleton', 'skeleton_archer', 'skeleton_pyro', 'skeleton_mage', 'zombie_dark', 'goblin_elite', 'antlion'],
   catacumbas3: ['skeleton', 'skeleton_pyro', 'skeleton_archer', 'zombie_dark'],
+  guarida: ['goblin', 'goblin', 'goblin_elite', 'antlion', 'zombie_dark', 'skeleton_archer'],
 };
 const UNIQUES = {
   cementerio: { type: 'zombie_dark', name: 'Rothgar el Exhumado', mods: ['Fuerte', 'Rápido'] },
   catacumbas1: { type: 'skeleton', name: 'Huesoquebrado el Maldito', mods: ['Piel de Piedra', 'Fuerte'] },
   catacumbas2: { type: 'minotaur', name: 'Gorthak el Desollador', mods: ['Fuerte', 'Rápido'] },
+  guarida: { type: 'goblin_elite', name: 'Skarn el Olvidado', mods: ['Rápido', 'Extra fuerte'] },
 };
+// v1.2: mazmorras aleatorias — campeones (azules) y únicos (dorados) con estos modificadores
+const GEN_MODS = ['Rápido', 'Extra fuerte', 'Encantado con fuego'];
+const UNIQUE_NAMES_A = ['Rothgar', 'Malacor', 'Grisvel', 'Morduk', 'Sangrevil', 'Uldrak', 'Kervash', 'Brusca', 'Ossara', 'Thalgor'];
+const UNIQUE_NAMES_B = ['el Maldito', 'el Exhumado', 'Colmillo Negro', 'el Desollador', 'Huesoseco', 'el Hambriento', 'Ojo de Ceniza', 'el Profanador'];
 const CHAMP_MODS = {
   'Fuerte': e => { e.dmgMul *= 1.5; },
   'Rápido': e => { e.spdMul *= 1.35; e.atkMul *= 0.75; },
   'Piel de Piedra': e => { e.armor += 15; e.maxHp *= 1.3; },
   'Vampírico': e => { e.leech = 0.3; },
-  'Encantado de Fuego': e => { e.fireAura = true; },
+  'Encantado de Fuego': e => { e.fireEnch = true; },
+  'Extra fuerte': e => { e.dmgMul *= 1.7; },
+  'Encantado con fuego': e => { e.fireEnch = true; e.maxHp *= 1.15; },
 };
 
 // ---- Objetos ----
@@ -1779,23 +1791,27 @@ function animIndex(sec, t) {
 }
 const EXTRA_OBJS = { // braseros / decoración añadidos (dun:167 = brasero animado)
   pueblo: [[34, 17], [40, 20], [38, 13], [31, 20], [43, 11], [29, 13], [42, 5]],
-  cementerio: [[44, 71], [49, 66], [38, 62], [31, 56], [24, 50], [17, 57], [26, 41], [35, 45], [44, 52], [48, 42], [13, 47], [20, 64], [30, 70], [41, 31], [33, 20], [20, 23], [8, 18]],
+  cementerio: [[44, 71], [49, 66], [38, 62], [31, 56], [24, 50], [17, 57], [26, 41], [35, 45], [44, 52], [48, 42], [13, 47], [20, 64], [30, 70], [41, 31], [33, 20], [15, 23], [22, 22], [8, 18]],
   catacumbas1: [], catacumbas2: [], catacumbas3: [[14, 8], [21, 8]],
 };
 
+// v1.2: copia de la entrada de las catacumbas (teselas 232-238) para la Guarida Olvidada
+const STAMPS = { cementerio: [{ src: [46, 45, 6, 6], dst: [16, 21] }] };
 const World = {
   async preload(key) { const mj = await Assets.map(key); await Assets.tileset(mj.ts); if (mj.ts === 'grass') await Assets.tileset('dun'); },
   async load(key) {
     const Z = ZONES[key]; const mj = await Assets.map(key);
     const T = await Assets.tileset(mj.ts);
     let D = null; if (mj.ts === 'grass') D = await Assets.tileset('dun');
-    const map = { key, w: mj.w, h: mj.h, ts: mj.ts, T, bgLayers: [], objLayers: [], col: null, lights: [], events: mj.events, seen: new Uint8Array(mj.w * mj.h) };
+    const map = { key, w: mj.w, h: mj.h, ts: mj.ts, T, bgLayers: [], objLayers: [], col: null, lights: [], events: mj.events, gen: mj.gen || null, seen: new Uint8Array(mj.w * mj.h) };
     for (const [typ, data] of mj.layers) {
       if (typ === 'background') map.bgLayers.push(Int32Array.from(data));
       else if (typ === 'object') map.objLayers.push(Int32Array.from(data));
       else if (typ === 'collision') map.col = Uint8Array.from(data);
     }
     if (!map.objLayers.length) map.objLayers.push(new Int32Array(map.w * map.h));
+    for (const st of (STAMPS[key] || [])) { const B = map.bgLayers[0]; const [sx, sy, sw, sh] = st.src;
+      for (let dy = 0; dy < sh; dy++) for (let dx = 0; dx < sw; dx++) { const v = B[(sy + dy) * map.w + sx + dx]; const j = (st.dst[1] + dy) * map.w + st.dst[0] + dx; if (v >= 232) { B[j] = v; map.col[j] = 0; for (const L of map.objLayers) L[j] = 0; } } }
     for (const L of map.objLayers) for (let i = 0; i < L.length; i++) if (L[i] >= 92 && L[i] <= 95) L[i] = 0; // flechas de salida de Flare
     // fusiona teselas de mazmorra (brasero) en el set de pradera
     if (D) { const ids = ['167']; for (const id of ids) { T._tex['d' + id] = D._tex[id]; T._anim['d' + id] = D._anim[id]; } }
@@ -1816,6 +1832,7 @@ const World = {
     for (const L of map.objLayers) for (let i = 0; i < L.length; i++) {
       const id = L[i]; if (!id) continue; const x = i % map.w, y = (i / map.w) | 0;
       if ((map.ts === 'dun' && id === 167) || id === virt['d167'] || id === virt['167']) map.lights.push({ x: x + 0.5, y: y + 0.5, kind: 'fire', seed: Math.random() * 100 });
+      else if (map.ts === 'dun' && (id === 102 || id === 103)) map.lights.push({ x: x + (id === 102 ? 1.05 : 0.5), y: y + (id === 102 ? 0.5 : 1.05), kind: 'torch', seed: Math.random() * 100 });
     }
     if (map.wpTile) map.lights.push({ x: map.wpTile[0] + 0.5, y: map.wpTile[1] + 0.5, kind: 'wp', seed: 0 });
     return map;
@@ -1867,6 +1884,104 @@ const World = {
     return out;
   },
 };
+
+// ===== Mazmorras aleatorias (v1.2): salas + pasillos de 2, muros autoajustados con las teselas de Flare =====
+'use strict';
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// Agujero de escaleras de bajada (4x4) copiado de st_maria_1: [colisión, fondo]
+const STAIRS_DOWN = [[[0, 0], [0, 0], [0, 0], [0, 0]], [[1, 46], [0, 40], [0, 0], [1, 0]], [[1, 0], [0, 0], [0, 0], [1, 0]], [[1, 286], [1, 0], [1, 0], [1, 0]]];
+const WALL_E = [64, 64, 68, 68, 96, 98, 100, 104, 106, 108], WALL_S = [65, 65, 69, 69, 97, 99, 101, 105, 107, 109];
+const FLOORS = [16, 17, 18, 19, 16, 17, 18, 19, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47];
+const PROPS_WALL = [146, 147, 162, 163]; // barriles y cajas (1 casilla, bloquean)
+const BONES = [176, 177, 178, 179, 180, 181, 182, 183];
+
+function genDungeon(seed, o) {
+  const rnd = mulberry32(seed); const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)); const pk = a => a[Math.floor(rnd() * a.length)];
+  const W = o.size || 64, H = o.size || 64; const F = new Uint8Array(W * H); // 1 = suelo
+  const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : F[y * W + x];
+  const rooms = [];
+  for (let t = 0; t < 400 && rooms.length < (o.rooms || 11); t++) {
+    const big = rooms.length < 3; const w = big ? ri(8, 10) : ri(5, 9), h = big ? ri(8, 10) : ri(5, 9), x = ri(3, W - w - 4), y = ri(3, H - h - 4);
+    if (rooms.some(r => x < r.x + r.w + 4 && x + w + 4 > r.x && y < r.y + r.h + 4 && y + h + 4 > r.y)) continue;
+    rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) });
+  }
+  for (const r of rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) F[y * W + x] = 1;
+  const carve = (x, y) => { for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) if (x + dx > 1 && y + dy > 1 && x + dx < W - 2 && y + dy < H - 2) F[(y + dy) * W + x + dx] = 1; };
+  const corridor = (a, b) => { let x = a.cx, y = a.cy; const hf = rnd() < 0.5;
+    if (hf) { while (x !== b.cx) { carve(x, y); x += Math.sign(b.cx - x); } while (y !== b.cy) { carve(x, y); y += Math.sign(b.cy - y); } }
+    else { while (y !== b.cy) { carve(x, y); y += Math.sign(b.cy - y); } while (x !== b.cx) { carve(x, y); x += Math.sign(b.cx - x); } } carve(x, y); };
+  // árbol de expansión mínima (Prim) + 2 bucles
+  const inT = [rooms[0]]; const out = rooms.slice(1); const links = [];
+  while (out.length) { let best = null, bd = 1e9; for (const a of inT) for (const b of out) { const d = Math.abs(a.cx - b.cx) + Math.abs(a.cy - b.cy); if (d < bd) { bd = d; best = [a, b]; } }
+    links.push(best); inT.push(best[1]); out.splice(out.indexOf(best[1]), 1); }
+  for (let i = 0; i < 2 && rooms.length > 4; i++) { const a = pk(rooms), b = pk(rooms); if (a !== b) links.push([a, b]); }
+  for (const [a, b] of links) corridor(a, b);
+  // limpieza: un muro solo es válido si sus vecinos de suelo forman una de las piezas de Flare; si no, se vuelve suelo
+  const cfg = (x, y) => { const N = at(x, y - 1), E = at(x + 1, y), S = at(x, y + 1), Wd = at(x - 1, y);
+    const ne = at(x + 1, y - 1), se = at(x + 1, y + 1), sw = at(x - 1, y + 1), nw = at(x - 1, y - 1); return { N, E, S, W: Wd, ne, se, sw, nw, nc: N + E + S + Wd, nd: ne + se + sw + nw }; };
+  const valid = c => {
+    if (c.nc === 0) return c.nd <= 1;
+    if (c.nc === 1) { if (c.N) return !c.se && !c.sw; if (c.S) return !c.ne && !c.nw; if (c.E) return !c.nw && !c.sw; return !c.ne && !c.se; }
+    if (c.nc === 2) { if (c.N && c.E) return !c.sw; if (c.E && c.S) return !c.nw; if (c.S && c.W) return !c.ne; if (c.N && c.W) return !c.se; }
+    return false;
+  };
+  for (let it = 0; it < 40; it++) { let ch = 0;
+    for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) if (!F[y * W + x]) { const c = cfg(x, y); if (c.nc + c.nd && !valid(c)) { F[y * W + x] = 1; ch++; } }
+    if (!ch) break; }
+  // distancias (BFS) desde la sala inicial
+  const start = rooms[0]; const dist = new Int32Array(W * H).fill(-1); const q = [start.cy * W + start.cx]; dist[q[0]] = 0;
+  for (let qi = 0; qi < q.length; qi++) { const i = q[qi]; const x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = (y + dy) * W + x + dx; if (at(x + dx, y + dy) && dist[j] < 0) { dist[j] = dist[i] + 1; q.push(j); } } }
+  for (const r of rooms) r.d = dist[r.cy * W + r.cx];
+  // capas
+  const bg = new Int32Array(W * H), ob = new Int32Array(W * H), col = new Uint8Array(W * H).fill(4); const torches = []; let lastTorch = -9;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x;
+    if (F[i]) { col[i] = 0; bg[i] = pk(FLOORS); continue; }
+    const c = cfg(x, y); if (!(c.nc + c.nd)) continue; col[i] = 1; let id = 0;
+    if (c.nc === 1) { if (c.E) { id = pk(WALL_E); if (rnd() < 0.16 && Math.abs(i - lastTorch) > 3) { id = 102; lastTorch = i; torches.push([x + 1, y + 0.5]); } }
+      else if (c.S) { id = pk(WALL_S); if (rnd() < 0.16 && Math.abs(i - lastTorch) > 3) { id = 103; lastTorch = i; torches.push([x + 0.5, y + 1]); } }
+      else if (c.W) id = 82; else id = 83; }
+    else if (c.nc === 2) id = c.N && c.E ? 88 : c.E && c.S ? 73 : c.S && c.W ? 90 : 91;
+    else id = c.ne ? 76 : c.se ? 77 : c.sw ? 78 : 95;
+    ob[i] = id; if (c.E || c.S || (c.nc === 0 && c.se)) bg[i] = pk(FLOORS);
+  }
+  const free = (x, y) => col[y * W + x] === 0 && !ob[y * W + x];
+  const exits = []; let arriveUp = null, wp = null;
+  // salida de subida: puerta 282/283 en el muro sur de la sala inicial
+  if (o.up) {
+    let best = null;
+    for (let x = start.x; x < start.x + start.w - 1; x++) { const y = start.y + start.h; const ok = [0, 1].every(k => { const c = cfg(x + k, y); return col[y * W + x + k] === 1 && c.nc === 1 && c.N; }); if (ok) { best = [x, y]; if (x >= start.cx - 1) break; } }
+    if (!best) for (const r of rooms) { for (let x = r.x; x < r.x + r.w - 1 && !best; x++) { const y = r.y + r.h; if ([0, 1].every(k => { const c = cfg(x + k, y); return col[y * W + x + k] === 1 && c.nc === 1 && c.N; })) best = [x, y]; } if (best) break; }
+    if (best) { const [x, y] = best; ob[y * W + x] = 282; ob[y * W + x + 1] = 283; exits.push({ r: [x, y - 1, 2, 2], to: o.up.to, label: o.up.label, at: o.up.at || null, arrive: [x + 1, y - 2.6] }); arriveUp = [x + 1, y - 2.6]; }
+  }
+  // salida de bajada: agujero de escaleras en la sala más lejana
+  let downRoom = null;
+  if (o.down) {
+    const cand = rooms.filter(r => r !== start && r.d > 0).sort((a, b) => b.d - a.d);
+    for (const r of cand) { let spot = null;
+      for (let y = r.y + 2; y <= r.y + r.h - 5 && !spot; y++) for (let x = r.x + 1; x <= r.x + r.w - 5 && !spot; x++) {
+        let ok = true; for (let yy = y - 2; yy < y + 5 && ok; yy++) for (let xx = x - 1; xx < x + 5 && ok; xx++) if (!at(xx, yy)) ok = false; if (ok) spot = [x, y]; }
+      if (!spot) continue; const [x, y] = spot; downRoom = r;
+      for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) { const i = (y + dy) * W + x + dx; col[i] = STAIRS_DOWN[dy][dx][0]; bg[i] = STAIRS_DOWN[dy][dx][1]; ob[i] = 0; }
+      exits.push({ r: [x, y, 4, 4], to: o.down.to, label: o.down.label, at: o.down.at || null, arrive: [x + 1.5, y - 1.4] }); break; }
+  }
+  // decoración: barriles/cajas junto a muros, huesos, braseros en salas grandes
+  const decoLights = [];
+  for (const r of rooms) {
+    const n = ri(0, 3);
+    for (let k = 0; k < n; k++) { const x = ri(r.x, r.x + r.w - 1), y = rnd() < 0.5 ? r.y : r.y + r.h - 1; const i = y * W + x;
+      if (free(x, y) && r !== start && !(downRoom === r)) { ob[i] = pk(PROPS_WALL); col[i] = 2; } }
+    for (let k = ri(1, 3); k > 0; k--) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (free(x, y)) ob[y * W + x] = pk(BONES); }
+    if (r.w >= 8 && r.h >= 8 && r !== downRoom && r !== start && rnd() < 0.7) { // columnas
+      for (const [x, y] of [[r.x + 2, r.y + 2], [r.x + r.w - 3, r.y + 2], [r.x + 2, r.y + r.h - 3], [r.x + r.w - 3, r.y + r.h - 3]]) if (free(x, y)) { ob[y * W + x] = rnd() < 0.7 ? 110 : 111; col[y * W + x] = 1; }
+    }
+    if (r.w >= 7 && r.h >= 7 && r !== downRoom && rnd() < 0.6) { const x = r.cx, y = r.cy; if (free(x, y) && r !== start) { ob[y * W + x] = 167; col[y * W + x] = 2; } }
+  }
+  // piedra de portal en la sala inicial
+  if (o.wp) { const p = [start.cx + 0.5, start.cy + 0.5]; wp = p; }
+  const startAt = arriveUp || [start.cx + 0.5, start.cy + 1.5];
+  return { w: W, h: H, ts: 'dun', layers: [['background', Array.from(bg)], ['object', Array.from(ob)], ['collision', Array.from(col)]], events: [],
+    gen: { rooms: rooms.map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h, cx: r.cx, cy: r.cy, d: r.d, start: r === start, down: r === downRoom })), exits, start: startAt, wp, torches } };
+}
 
 // ===== Botín estilo Diablo: rarezas, afijos, precios =====
 'use strict';
@@ -2021,7 +2136,8 @@ async function spawnEnemy(typeKey, x, y, opts = {}) {
   const e = { kind: 'enemy', type: typeKey, T, g, a: g.anims[T.spr], x, y, home: [x, y], dir: irnd(0, 7), anim: 'stance', at: Math.random() * 500,
     lvl, maxHp: Math.round(T.hp * 0.6 * (1 + (lvl - 1) * 0.32)), dmgMul: 1 + (lvl - 1) * 0.28, spdMul: 1, atkMul: 1, armor: T.armor + lvl * 2,
     state: 'idle', cd: rnd(0.5, 1.5), tier: opts.tier || 'normal', name: T.name, mods: [], stun: 0, path: null, repath: 0, flashA: 0, wander: rnd(1, 4), pack: opts.pack, spawned: 0 };
-  if (opts.tier === 'champion') { e.mods = [opts.mod || pick(Object.keys(CHAMP_MODS))]; e.maxHp *= 2.2; e.name = (e.mods[0] === 'Fuerte' ? 'Campeón ' : '') + T.name; }
+  if (opts.tier === 'minion') { e.tier = 'normal'; e.minion = true; e.maxHp *= 1.3; }
+  if (opts.tier === 'champion') { e.mods = [opts.mod || pick(Object.keys(CHAMP_MODS))]; e.maxHp *= 2.2; e.name = T.name; }
   if (opts.tier === 'unique') { e.mods = opts.mods || []; e.maxHp *= 3.6; e.name = opts.name; e.dmgMul *= 1.3; }
   if (T.boss) { e.tier = 'boss'; e.maxHp = Math.round(T.hp * (1 + (zl - 1) * 0.15)); e.name = T.name; e.phase = 0; e.special = 6; }
   e.mods.forEach(m => CHAMP_MODS[m] && CHAMP_MODS[m](e)); e.maxHp = Math.round(e.maxHp); e.hp = e.maxHp;
@@ -2029,13 +2145,15 @@ async function spawnEnemy(typeKey, x, y, opts = {}) {
   e.node = new PIXI.Container(); e.node.addChild(e.spr, e.flash);
   const sc = (e.tier === 'champion' ? 1.1 : e.tier === 'unique' ? 1.15 : 1) * (opts.scale || 1); e.node.scale.set(sc); e.sc = sc;
   if (T.tint) e.spr.tint = T.tint;
-  if (e.tier === 'champion') e.spr.tint = 0xb8c8ff; if (e.tier === 'unique') e.spr.tint = 0xffe0b0;
+  if (e.tier === 'champion') e.spr.tint = 0xa8baff; if (e.tier === 'unique') e.spr.tint = 0xffdca0;
+  if (e.fireEnch) e.spr.tint = e.tier === 'unique' ? 0xffc090 : 0xffb0a0;
   e.shadow = new PIXI.Sprite(R.shadowTex); e.shadow.anchor.set(0.5); e.shadow.scale.set(T.big ? 1.5 : 0.85);
   R.decals.addChild(e.shadow); R.objs.addChild(e.node);
   if (opts.rise && e.a.spawn) { setAnim(e, 'spawn'); e.state = 'rise'; }
   G.enemies.push(e); return e;
 }
 function drawEnemy(e) {
+  if (!e.g._bt) { Assets.loadGroup(e.g); return; }
   const S = e.a[e.anim] || e.a.stance; const i = animIndex(S, e.at); const fr = S.f[e.dir] && S.f[e.dir][i];
   if (fr) { const t = Assets.frameTex(e.g, fr); e.spr.texture = t; e.spr.position.set(-fr[5], -fr[6]); e.flash.texture = t; e.flash.position.set(-fr[5], -fr[6]); }
   e.flash.alpha = e.flashA;
@@ -2159,6 +2277,10 @@ function killEnemy(e, crit) {
   if (Math.random() < (e.tier !== 'normal' ? 1 : 0.55)) dropItem(e.x, e.y, { gold: Math.round(rnd(4, 12) * e.lvl * (e.tier !== 'normal' ? 4 : 1)) });
   if (Math.random() < 0.2 || e.tier !== 'normal') dropItem(e.x, e.y, { potion: Math.random() < 0.65 ? (e.lvl > 3 && Math.random() < 0.3 ? 'vida2' : 'vida') : (Math.random() < 0.08 ? 'rejuv' : 'mana') });
   if (e.tier === 'boss') onBossDead(e);
+  if (e.fireEnch) { // Encantado con fuego: estalla al morir
+    addFx('blast', e.x, e.y, { scale: 1.3 }); Sound.at('burn', e.x, e.y, 1); G.flashLights.push({ x: e.x, y: e.y, r: 460, col: [255, 120, 40], i: 1.5, t: 0.4 }); R.doShake(5, 0.2);
+    if (!h.dead && Math.hypot(h.x - e.x, h.y - e.y) < 2.2) heroHit(Math.round(e.maxHp * 0.12 + 4), null, { spell: true });
+  }
   if (G.target === e) G.targetT = 1.2;
 }
 
@@ -2296,9 +2418,9 @@ function updProjs(dt) {
 
 // ---------------- Botín en el suelo ----------------
 function dropItem(x, y, o) {
-  const a = rnd(0, Math.PI * 2), r = rnd(0.3, 1.1); let px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+  const a = rnd(0, Math.PI * 2), r = o.exact ? 0 : rnd(0.3, 1.1); let px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
   if (!World.walk(G.map, px, py)) { px = x; py = y; }
-  const d = { x: px, y: py, ...o, t: 0 };
+  const d = { x: px, y: py, gold: o.gold, potion: o.potion, item: o.item, t: o.exact ? 600 : 0 };
   let lootAnim = 'loot_coins25', label, col = '#e8e2d4';
   if (o.gold) { lootAnim = o.gold > 100 ? 'loot_coins100' : o.gold > 20 ? 'loot_coins25' : 'loot_coins5'; label = o.gold + ' Oro'; col = '#f0dc78'; }
   else if (o.potion) { lootAnim = 'loot_' + POTIONS[o.potion].loot; label = POTIONS[o.potion].name; }
@@ -2309,7 +2431,7 @@ function dropItem(x, y, o) {
   d.txt = new PIXI.Text(label, style); d.txt.resolution = Math.min(2, R.res * R.zoom * 1.2); d.txt.anchor.set(0.5, 1);
   d.bg = new PIXI.Graphics(); R.overlay.addChild(d.bg, d.txt);
   if (o.item && (o.item.rar !== 'normal')) { d.glow = new PIXI.Sprite(R.glowTex); d.glow.anchor.set(0.5); d.glow.blendMode = PIXI.BLEND_MODES.ADD; d.glow.tint = parseInt(col.slice(1), 16); d.glow.scale.set(1.2, 0.6); d.glow.alpha = 0.5; R.decals.addChild(d.glow); }
-  Sound.at('loot', x, y, 0.5); G.drops.push(d); return d;
+  if (!o.quiet) Sound.at('loot', x, y, 0.5); G.drops.push(d); return d;
 }
 function updDrops(dt, g) {
   const h = G.hero;
@@ -2447,7 +2569,8 @@ function enemyStrike(e, d) {
       light: T.proj === 'fireball' ? [255, 140, 50] : T.proj === 'icicle' ? [120, 170, 255] : null });
     return;
   }
-  if (d < reachOf(e) + 0.5) { heroHit(Math.round(dmg), e); if (e.leech) e.hp = Math.min(e.maxHp, e.hp + dmg * e.leech); }
+  if (d < reachOf(e) + 0.5) { heroHit(Math.round(dmg), e); if (e.leech) e.hp = Math.min(e.maxHp, e.hp + dmg * e.leech);
+    if (e.fireEnch && !G.hero.dead) { heroHit(Math.round(irnd(2, 5) * (1 + e.lvl * 0.4)), e, { spell: true }); addFx('spark_orange', h.x, h.y, { dy: -60, scale: 0.9 }); } }
 }
 function graveAI(e, d, dt) {
   setAnim(e, e.anim === 'cast' && e.at < e.a.cast.d ? 'cast' : 'stance');
@@ -2487,9 +2610,32 @@ function zoneSprites(key) {
   if (key === 'catacumbas3') t.add(ENEMY_TYPES.knight_boss.spr);
   return t;
 }
+// ---- v1.2: estado por partida de cada zona (no reaparecen los monstruos al volver) ----
+function zoneState(key) { if (!G.zs) G.zs = {}; return G.zs[key] || (G.zs[key] = { seed: (Math.random() * 2 ** 31) | 0, visited: false, enemies: [], drops: [], seen: null }); }
+function ensureGen(key) { // genera (una vez por partida) el mapa aleatorio de la zona
+  const Z = ZONES[key]; if (!Z.gen) return; const S = zoneState(key);
+  if (!S.mj) S.mj = genDungeon(S.seed, Z.gen);
+  Assets.maps[key] = S.mj; const g = S.mj.gen; Z.exits = g.exits; Z.start = g.start; if (Z.wp) Z.wp = g.wp || Z.wp;
+}
+function saveZoneState() { // al salir: guarda vivos, botín en el suelo y lo explorado
+  const key = G.zoneKey; if (!key || key === 'pueblo' || !G.map) return; const S = zoneState(key);
+  S.enemies = G.enemies.filter(e => e.hp > 0 && e.state !== 'dead').map(e => ({ type: e.type, x: e.x, y: e.y, hp: e.hp, tier: e.tier, mods: e.mods.slice(), name: e.name, pack: e.pack, dir: e.dir, home: e.home, fromGrave: !!e.from }));
+  S.drops = G.drops.map(d => ({ x: d.x, y: d.y, gold: d.gold, potion: d.potion, item: d.item }));
+  S.seen = G.map.seen; S.visited = true;
+}
+async function restoreZoneState(key) {
+  const S = zoneState(key);
+  for (const o of S.enemies) {
+    const e = await spawnEnemy(o.type, o.x, o.y, { tier: o.tier === 'boss' ? 'normal' : o.tier, mods: o.mods, mod: o.mods[0], name: o.name, pack: o.pack, restore: true });
+    e.hp = Math.min(e.maxHp, o.hp); e.dir = o.dir; if (o.home) e.home = o.home; if (o.tier === 'champion') e.name = o.name;
+  }
+  for (const d of S.drops) dropItem(d.x, d.y, { gold: d.gold, potion: d.potion, item: d.item, exact: true, quiet: true });
+}
 async function changeZone(key, at) {
+  const from = G.zoneKey;
   G.loading = true; UI.loading(true, ZONES[key].name);
-  try { await preloadZone(key); } catch (e) { G.loading = false; UI.loading(false); UI.toast('Error de conexión: ' + e.message, '#ff8060'); throw e; }
+  try { await preloadZone(key); } catch (e) { console.warn('[T] zone err', e && e.stack); G.loading = false; UI.loading(false); UI.toast('Error de conexión: ' + e.message, '#ff8060'); throw e; }
+  saveZoneState();
   // limpia
   for (const e of G.enemies) removeEnemy(e); G.enemies = [];
   for (const n of G.npcs) { n.node.destroy({ children: true }); n.shadow.destroy(); } G.npcs = [];
@@ -2501,7 +2647,9 @@ async function changeZone(key, at) {
   for (const l of (G.exitLabels || [])) l.t.destroy(); G.exitLabels = [];
   if (G.portal) { if (G.portal.zone !== key && key !== 'pueblo') G.portal = null; }
   const Z = ZONES[key]; G.zoneKey = key; G.zone = Z; G.map = await World.load(key);
-  if (G.zoneCache[key] && G.zoneCache[key].seen) G.map.seen = G.zoneCache[key].seen;
+  const ZS = zoneState(key); if (ZS.seen && ZS.seen.length === G.map.seen.length) G.map.seen = ZS.seen;
+  if (at === 'wp') at = Z.wpAt ? [Z.wpAt[0] + 1, Z.wpAt[1] + 1] : null;
+  if (!at && from) { const back = Z.exits.find(e => e.to === from); if (back) at = back.arrive || null; }
   const h = G.hero; const p0 = at || Z.start; const p = World.nearestFree(G.map, p0[0], p0[1], 6) || p0; h.x = p[0]; h.y = p[1]; h.path = null; h.exitLock = true;
   h.state = 'idle'; setAnim(h, 'stance'); G.target = null;
   R.cam = toScreen(h.x, h.y); R.cam[1] -= 50;
@@ -2515,10 +2663,9 @@ async function changeZone(key, at) {
       o.spr = new PIXI.Sprite(); o.node = new PIXI.Container(); o.node.addChild(o.spr); o.shadow = new PIXI.Sprite(R.shadowTex); o.shadow.anchor.set(0.5); o.shadow.scale.set(0.85);
       R.decals.addChild(o.shadow); R.objs.addChild(o.node); G.npcs.push(o); G.map.col[(p[1] | 0) * G.map.w + (p[0] | 0)] = 2;
     }
-  } else await spawnZone(key);
+  } else if (ZS.visited) await restoreZoneState(key); else { await spawnZone(key); ZS.visited = true; }
   // corredor de luz al portal
   Sound.playMusic(Z.music); await Sound.preload([Z.amb]); Sound.loop(Z.amb, 0.22);
-  G.zoneCache[key] = { seen: G.map.seen };
   // etiquetas de salidas y waypoint (como al pasar el ratón en Diablo)
   G.exitLabels = [];
   const lab = (txt, x, y, col) => { const t = new PIXI.Text(txt, new PIXI.TextStyle({ fontFamily: 'BonaNova, Georgia, serif', fontSize: 15, fill: col, stroke: '#000', strokeThickness: 4 }));
@@ -2529,7 +2676,7 @@ async function changeZone(key, at) {
   UI.banner(Z.name);
 }
 async function preloadZone(key) { // descarga por zona con barra de progreso
-  Net.reset(); Net.onChange = () => UI.progress(Net.done / Math.max(1, Net.pending));
+  ensureGen(key); Net.reset(); Net.onChange = () => UI.progress(Net.done / Math.max(1, Net.pending));
   const need = zoneSprites(key);
   // libera de la GPU los enemigos de otras zonas
   for (const spr in Assets.meta.enemies) if (!need.has(spr) && Assets.meta.enemies[spr]._bt) Assets.release(Assets.meta.enemies[spr]);
@@ -2538,7 +2685,32 @@ async function preloadZone(key) { // descarga por zona con barra de progreso
   if (key === 'pueblo') jobs.push(Assets.npcs());
   await Promise.all(jobs); Net.onChange = null;
 }
+async function spawnGen(key) { // salas de la mazmorra aleatoria: grupos, campeones azules y un único dorado
+  const pool = ZONE_POOLS[key]; const rooms = G.map.gen.rooms.filter(r => !r.start); let pack = 100;
+  const far = rooms.slice().sort((a, b) => b.d - a.d); const uRoom = far.find(r => !r.down) || far[0];
+  const U = UNIQUES[key] || { type: pick(pool) };
+  const place = (r) => World.nearestFree(G.map, r.x + rnd(0.5, r.w - 0.5), r.y + rnd(0.5, r.h - 0.5), 3);
+  for (const r of rooms) {
+    const packs = r.w * r.h > 50 ? 2 : 1;
+    for (let k = 0; k < packs; k++) {
+      pack++;
+      if (r === uRoom && k === 0) { // único con séquito
+        const c = place(r); if (!c) continue; const mods = GEN_MODS.slice().sort(() => Math.random() - 0.5).slice(0, 2);
+        const name = Math.random() < 0.35 && U.name ? U.name : pick(UNIQUE_NAMES_A) + ' ' + pick(UNIQUE_NAMES_B);
+        await spawnEnemy(U.type, c[0], c[1], { tier: 'unique', name, mods, pack, scale: U.type === 'minotaur' ? 0.95 : 1 });
+        for (let i = 0; i < 4; i++) { const p = World.nearestFree(G.map, c[0] + rnd(-1.6, 1.6), c[1] + rnd(-1.6, 1.6), 3); if (p) await spawnEnemy(U.type === 'minotaur' ? pick(pool) : U.type, p[0], p[1], { pack, tier: 'minion' }); }
+        continue;
+      }
+      const champ = Math.random() < 0.16; const type = pick(pool); const mod = pick(GEN_MODS); const n = champ ? irnd(3, 4) : irnd(2, 5);
+      const c = place(r); if (!c) continue;
+      for (let i = 0; i < n; i++) { const p = World.nearestFree(G.map, c[0] + rnd(-1.4, 1.4), c[1] + rnd(-1.4, 1.4), 3); if (!p) continue;
+        if (Math.hypot(p[0] - G.hero.x, p[1] - G.hero.y) < 7) continue;
+        await spawnEnemy(champ ? type : (i === 0 ? type : pick(pool)), p[0], p[1], { pack, tier: champ ? 'champion' : 'normal', mod }); }
+    }
+  }
+}
 async function spawnZone(key) {
+  if (G.map.gen) return spawnGen(key);
   const pool = ZONE_POOLS[key]; const ev = G.map.events.filter(e => e.kind === 'enemy'); let pack = 0;
   const groups = [];
   for (const e of ev) {
@@ -2579,7 +2751,7 @@ function tryExits() {
   for (const ex of G.zone.exits) {
     const [x, y, w, hh] = ex.r; const pad = 0.6;
     if (h.x >= x - pad && h.x <= x + w + pad && h.y >= y - pad && h.y <= y + hh + pad) {
-      inAny = true; if (!h.exitLock) { Sound.play('stairs', 0.8); changeZone(ex.to, ex.at); return; }
+      inAny = true; if (!h.exitLock) { Sound.play('stairs', 0.8); changeZone(ex.to, ex.at || null); return; }
     }
   }
   if (!inAny) h.exitLock = false;
@@ -2605,7 +2777,7 @@ function loadOpts() { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY +
 function saveOpts() { try { localStorage.setItem(SAVE_KEY + '_opts', JSON.stringify(G.opts)); } catch (e) { } }
 
 async function startGame(save) {
-  G.zoneCache = {};
+  G.zs = {}; for (const k in ZONES) if (ZONES[k].gen) delete Assets.maps[k]; // mazmorras nuevas en cada partida
   const h = { x: 0, y: 0, dir: 5, anim: 'stance', at: 0, state: 'idle', cds: {}, shieldT: 0 };
   h.d = save ? save.d : newHeroData(); G.quests = save ? save.quests : { q1: 'active', q4: 'active' }; G.qprog = save ? (save.qprog || {}) : {}; G.wps = save ? save.wps : { pueblo: true };
   h.st = calcStats(h.d); h.hp = save ? Math.max(1, save.hp) : h.st.maxHp; h.mp = save ? save.mp : h.st.maxMp;
@@ -2998,7 +3170,7 @@ const UI = {
   waypoints() {
     const D = $('#dialog'); D.classList.remove('hidden'); Sound.play('teleport', 0.5);
     D.innerHTML = `<div class="dbox wp"><div class="dbody"><h4>Piedra de Portal</h4><p>Viaja a cualquier piedra que hayas activado.</p><div class="dopts col">${ZONE_ORDER.filter(k => ZONES[k].wp).map(k => `<button data-z="${k}" ${G.wps[k] ? '' : 'disabled'} class="${k === G.zoneKey ? 'cur' : ''}">${ZONES[k].name}${G.wps[k] ? '' : ' (sin descubrir)'}</button>`).join('')}<button data-z="">Cancelar</button></div></div></div>`;
-    D.querySelectorAll('button').forEach(b => b.onclick = () => { D.classList.add('hidden'); const z = b.dataset.z; if (z && z !== G.zoneKey) { Sound.play('teleport'); changeZone(z, ZONES[z].wpAt ? [ZONES[z].wpAt[0] + 1, ZONES[z].wpAt[1] + 1] : null); } });
+    D.querySelectorAll('button').forEach(b => b.onclick = () => { D.classList.add('hidden'); const z = b.dataset.z; if (z && z !== G.zoneKey) { Sound.play('teleport'); changeZone(z, 'wp'); } });
   },
   // ---------- pausa / opciones / créditos ----------
   pause() {
@@ -3104,7 +3276,8 @@ function gatherLights() {
   if (h.shieldT > 0) R.addLight(h.x, h.y, 300, [255, 210, 120], 0.55, -50);
   for (const L of G.map.lights) {
     if (Math.abs(L.x - cx) + Math.abs(L.y - cy) > 22) continue;
-    if (L.kind === 'fire') { const f = 1 + Math.sin(G.time * 9 + L.seed) * 0.05 + Math.sin(G.time * 23 + L.seed * 3) * 0.04; R.addLight(L.x, L.y, 470 * f, FIRE, Z.dungeon ? 1.35 * f : 1.15 * f, -70); }
+    if (L.kind === 'torch') { const f = 1 + Math.sin(G.time * 11 + L.seed) * 0.07 + Math.sin(G.time * 27 + L.seed * 3) * 0.05; R.addLight(L.x, L.y, 380 * f, [255, 150, 70], 1.15 * f, -95); }
+    else if (L.kind === 'fire') { const f = 1 + Math.sin(G.time * 9 + L.seed) * 0.05 + Math.sin(G.time * 23 + L.seed * 3) * 0.04; R.addLight(L.x, L.y, 470 * f, FIRE, Z.dungeon ? 1.35 * f : 1.15 * f, -70); }
     else if (L.kind === 'wp') R.addLight(L.x, L.y, 330, [110, 150, 255], 0.9, 0);
   }
   for (const p of G.projs) if (p.from === 'hero' || p.light) R.addLight(p.x, p.y, 300, p.light || [255, 150, 60], 0.95, -60);
@@ -3114,6 +3287,7 @@ function gatherLights() {
     if (e.tier === 'champion') R.addLight(e.x, e.y, 200, [90, 120, 255], 0.55, -30);
     else if (e.tier === 'unique' || e.tier === 'boss') R.addLight(e.x, e.y, 260, [255, 190, 90], 0.6, -30);
     if (e.T.ai === 'caster' && e.anim === 'cast') R.addLight(e.x, e.y, 220, e.T.elem === 'fuego' ? [255, 120, 50] : [140, 90, 255], 0.7, -70);
+    if (e.fireEnch) R.addLight(e.x, e.y, 230, [255, 110, 40], 0.75, -40);
     if (e.type === 'cursed_grave') R.addLight(e.x, e.y, 240, [120, 255, 140], 0.35, -20);
   }
   if (G.portal) { const pz = G.zoneKey === 'pueblo' ? G.portalTown : G.portal; if (pz && (G.zoneKey === 'pueblo' || G.portal.zone === G.zoneKey)) R.addLight(pz.x, pz.y, 360, [120, 160, 255], 1.1, -60); }
@@ -3158,6 +3332,7 @@ function tick(dt, noRender) {
   if (!paused) {
     G.time += dt;
     updHero(dt);
+    if (G.loading) return; // la salida/portal pudo empezar un cambio de zona (texturas liberadas): no dibujar este cuadro
     for (const e of G.enemies) updEnemy(e, dt);
     separate();
     // limpia cadáveres viejos
