@@ -1,0 +1,4 @@
+Reino de Sombras - Acto I
+Arte, mapas, musica y sonidos: Flare (https://github.com/flareteam/flare-game), licencia CC-BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Autores: CREDITS-FLARE.txt.
+Los derivados de ese arte (atlas re-empaquetados, audio recodificado) se distribuyen bajo CC-BY-SA 3.0.
+PixiJS (MIT). Fuente Bona Nova SC (OFL).
