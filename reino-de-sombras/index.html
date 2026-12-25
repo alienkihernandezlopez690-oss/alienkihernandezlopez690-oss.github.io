@@ -97,7 +97,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#e8dcc0;fon
 .tabs{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
 .tabs b{font:700 20px var(--ser);padding:8px 22px;border:2px solid #5a4430;color:#a89070;cursor:pointer;background:#140e0a}
 .tabs b.on{color:#f0dca0;border-color:#c8a46a;background:#2a1e14}.tabs em{font-style:normal;background:#c08a20;color:#200;border-radius:10px;padding:0 7px;margin-left:4px}
-.invwrap{display:grid;grid-template-columns:400px 1fr;gap:22px}
+.invwrap{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
 .pgrid{display:grid;grid-template-columns:repeat(3,110px);grid-template-rows:repeat(4,104px);gap:12px;justify-content:center;grid-template-areas:"amuleto cabeza anillo1" "arma pecho escudo" "manos piernas anillo2" ". pies pstats"}
 .eq{border:2px solid #5a4430;background:radial-gradient(#241a12,#0e0a08);display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
 .eq .ic,.cell .ic{position:absolute;left:50%;top:50%}
@@ -173,6 +173,47 @@ button:disabled{filter:grayscale(1) brightness(.5)}
 .compact .pgrid{grid-template-rows:repeat(4,92px);grid-template-columns:repeat(3,96px);gap:8px}
 .compact .pbox{max-height:700px;padding:14px 20px}
 .compact .ptitle{font-size:24px;margin-bottom:4px}.compact .tabs{margin-bottom:8px}
+
+/* v1.2 rejilla estilo Diablo II */
+.pbox.inv{width:1150px}.pbox.stash,.pbox.shop{width:1440px}
+.igrid{position:relative;background-color:#0b0806;background-image:linear-gradient(90deg,rgba(90,68,48,.55) 2px,transparent 2px),linear-gradient(rgba(90,68,48,.55) 2px,transparent 2px);background-size:66px 66px;border:2px solid #6a5034;box-shadow:inset 0 0 18px #000,0 0 0 2px #0a0604;box-sizing:content-box;touch-action:none}
+.it{position:absolute;box-sizing:border-box;border:2px solid rgba(120,96,64,.5);background:radial-gradient(rgba(60,44,30,.55),rgba(14,10,8,.7));cursor:grab;touch-action:none}
+.it .ic{position:absolute;transform-origin:0 0;pointer-events:none;filter:drop-shadow(0 2px 2px #000)}
+.it.r-magico{border-color:#4a5cb0;background:radial-gradient(rgba(40,52,110,.65),rgba(10,12,26,.75))}.it.r-raro{border-color:#b0a030;background:radial-gradient(rgba(90,80,20,.6),rgba(18,16,6,.75))}
+.it.r-unico{border-color:#c9a25a;background:radial-gradient(rgba(110,80,30,.65),rgba(20,14,6,.8));box-shadow:inset 0 0 14px rgba(201,162,90,.45)}
+.it.noreq{background:radial-gradient(rgba(140,20,16,.6),rgba(30,6,4,.8))}
+.it.press{filter:brightness(1.35)}.it.dragsrc{opacity:.25}
+.it em{position:absolute;right:3px;bottom:1px;font:700 14px Roboto;font-style:normal;color:#f0d25a;text-shadow:0 0 3px #000,0 0 3px #000}
+.ghost{z-index:50;pointer-events:none;opacity:.92;filter:drop-shadow(0 8px 12px #000) brightness(1.2);transform:scale(1.08)}
+.dropmark{position:absolute;pointer-events:none;z-index:3}.dropmark.ok{background:rgba(80,200,90,.28);outline:2px solid rgba(120,240,130,.8)}.dropmark.bad{background:rgba(220,50,40,.3);outline:2px solid rgba(255,90,70,.8)}
+.eq .dropmark{position:absolute}
+.invright{display:flex;flex-direction:column;gap:8px}
+.ihelp{font:15px Roboto;color:#9a8a6c;text-align:center;line-height:1.4}
+.invright .goldline{grid-column:auto}
+.stashwrap{display:grid;grid-template-columns:auto auto;gap:30px;justify-content:center}.stashwrap h5{font:700 20px var(--ser);color:#d8c090;margin:4px 0 10px}.stashwrap h5 small{color:#8a7c64;font:14px Roboto}
+.cmpt{margin-top:8px;font:14px Roboto;color:#9a8c70;text-align:center}
+.socks{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:3px;pointer-events:none}.socks i{width:14px;height:14px;border-radius:50%;background:#050403;border:2px solid #6a5a48;box-shadow:inset 0 0 3px #000}
+.socks i.g-rubi{background:radial-gradient(#ff8080,#a01010)}.socks i.g-zafiro{background:radial-gradient(#90b0ff,#1030a0)}.socks i.g-esmeralda{background:radial-gradient(#90ff90,#108020)}.socks i.g-diamante{background:radial-gradient(#fff,#a0a8b8)}
+
+/* v1.2 clases */
+.portrait.classpor{border-radius:50%;background-size:cover;background-position:center 20%;border:4px solid #b0905a;box-shadow:0 0 0 3px #1a120a,0 4px 10px #000}
+#dialog:has(.classsel){align-items:center;padding-bottom:0}
+.dbox.classsel{width:1340px;display:block;padding:18px 24px}.classsel h4{text-align:center;font-size:32px;margin:0 0 6px}
+.cards{display:flex;gap:24px;justify-content:center;margin:8px 0 10px}
+.ccard{display:flex;gap:18px;width:640px;padding:16px;background:linear-gradient(#2a1e14,#140e0a);border:3px solid #6a5034;cursor:pointer;box-shadow:0 0 0 2px #0a0604}
+.ccard:hover,.ccard:active{border-color:#e0b870;box-shadow:0 0 22px rgba(224,184,112,.45),0 0 0 2px #0a0604}
+.ccard>img{width:150px;height:150px;object-fit:cover;border:3px solid #8c6e46;flex:none}
+.cbody{flex:1;display:flex;flex-direction:column;gap:8px}.cbody h3{margin:0;font:700 30px var(--ser);color:#f0d498}.cbody p{margin:0;font:17px Roboto,Arial;color:#dccfb2;line-height:1.3}
+.cst{display:flex;flex-wrap:wrap;gap:2px 16px;font:16px Roboto;color:#a8987a}.cst b{color:#fff}
+.csk{display:flex;gap:8px}.csk div{flex:1;text-align:center}.csk img{width:60px;height:60px;display:block;margin:0 auto}.csk i{font:13px Roboto;font-style:normal;color:#c8b48a;display:block;line-height:1.15}
+.cbody button{margin-top:4px;font:700 22px var(--ser);color:#1a0e06;background:linear-gradient(#ffe08a,#b8862a);border:2px solid #4a3010;padding:10px;cursor:pointer}
+.classsel .dopts{justify-content:center}
+#title.dim>*{visibility:hidden}
+
+/* v1.2 mapa superpuesto y minimapa ocultable */
+#mm.mmhide #mmc{display:none}#mm.mmhide{top:6px}
+.compact #mm.mmhide+*{}
+#mmo{left:12.5%;top:12.5%;width:75%;height:75%;pointer-events:none;z-index:-1}
 #rot{display:none;position:fixed;inset:0;z-index:99;background:#000;color:#c8a46a;font:700 22px Georgia,serif;align-items:center;justify-content:center;text-align:center;padding:20px}@media (orientation:portrait) and (max-width:900px){#rot{display:flex}}#boot{position:fixed;inset:0;z-index:200;background:#000 radial-gradient(ellipse at 50% 40%,#2a1a10 0,#000 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;color:#c8a46a;font-family:Georgia,serif;text-align:center;padding:4vh 6vw}
 #boot .b1{font-size:4.2vh;letter-spacing:.5em;color:#a88a5a}#boot .b2{font-size:11vh;font-weight:700;letter-spacing:.08em;color:#d8b070;text-shadow:0 0 18px #a0602080,0 3px 0 #000}
 #boot .bb{width:min(46vw,420px);height:8px;border:1px solid #6a5034;background:#140c06;margin-top:2vh}#boot .bb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7a5020,#e8c070);box-shadow:0 0 8px #e8a040;transition:width .25s}
@@ -189,7 +230,7 @@ this.ok=0;this.error('El tel\u00e9fono reinici\u00f3 los gr\u00e1ficos (poca mem
 window.onerror=function(m,s,l){if(!__boot.ok)__boot.error('Error al iniciar: '+m+' ('+String(s||'').split('/').pop()+':'+l+')')};
 window.addEventListener('unhandledrejection',function(e){if(!__boot.ok){var r=e.reason;__boot.error('Error al iniciar: '+(r&&r.message||r))}});
 setInterval(function(){if(!__boot.ok&&Date.now()-t0>20000&&be.style.display!='block'&&last.indexOf('lenta')<0)tx.textContent=last+' \u2014 conexi\u00f3n lenta, sigue cargando\u2026'},5000);
-})();</script><script>document.addEventListener('pointerdown',function f(){try{var d=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&d.requestFullscreen){d.requestFullscreen({navigationUI:'hide'}).then(function(){screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){})}).catch(function(){})}}catch(e){}},{once:true});</script><script>(function(){var n=0;function go(){var x=new XMLHttpRequest();x.open('GET','app.js?v=3056499c');
+})();</script><script>document.addEventListener('pointerdown',function f(){try{var d=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&d.requestFullscreen){d.requestFullscreen({navigationUI:'hide'}).then(function(){screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){})}).catch(function(){})}}catch(e){}},{once:true});</script><script>(function(){var n=0;function go(){var x=new XMLHttpRequest();x.open('GET','app.js?v=87a74f30');
 x.onprogress=function(e){__boot.set(0.06*Math.min(1,e.loaded/2000000),'Descargando el juego… '+Math.round(e.loaded/1024)+' KB')};
 x.onload=function(){if(x.status!=200&&x.status!=0)return fail('HTTP '+x.status);var s=document.createElement('script');s.text=x.responseText;document.body.appendChild(s)};
 x.onerror=function(){fail('sin conexi\u00f3n')};x.send()}
