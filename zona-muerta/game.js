@@ -84,7 +84,7 @@ function makeDoor(hx,hz,ry,w,house,model){const g=new T.Group();g.position.set(h
 const tmpV=new T.Vector3();
 async function putModel(n,x,z,ry=0,s=FS,o={}){const gl=await gltf(n);if(!gl)return null;const m=gl.scene.clone(true);m.scale.setScalar(s);m.rotation.y=ry;m.position.set(x,o.y||0,z);
  m.userData.static=!o.dyn;m.traverse(k=>{if(k.isMesh){k.castShadow=o.cast!==false;k.receiveShadow=true;if(o.dirty&&!k.material.userData.dirty){k.material=k.material.clone();k.material.color.multiplyScalar(0.78);if(o.tint)k.material.color.multiply(new T.Color(o.tint));k.material.userData.dirty=true}if(!k.material.userData.fixed){k.material.roughness=0.85;k.material.metalness=0;k.material.userData.fixed=true}}});S.add(m);
- if(o.col!==false){m.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(m);if(o.trunk){BOXES.push({x0:x-o.trunk,z0:z-o.trunk,x1:x+o.trunk,z1:z+o.trunk})}else if(bb.max.y-bb.min.y>0.25)BOXES.push({x0:bb.min.x+0.05,z0:bb.min.z+0.05,x1:bb.max.x-0.05,z1:bb.max.z-0.05,obj:m})}
+ if(o.col!==false){m.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(m);if(o.trunk){BOXES.push({x0:x-o.trunk,z0:z-o.trunk,x1:x+o.trunk,z1:z+o.trunk})}else if(bb.max.y-bb.min.y>0.25){const B={x0:bb.min.x+0.05,z0:bb.min.z+0.05,x1:bb.max.x-0.05,z1:bb.max.z-0.05,obj:m};const q=((ry%(Math.PI/2))+Math.PI/2)%(Math.PI/2);if(q>0.05&&q<Math.PI/2-0.05){m.rotation.y=0;m.updateMatrixWorld(true);const lb=new T.Box3().setFromObject(m);m.rotation.y=ry;m.updateMatrixWorld(true);const lcx=(lb.min.x+lb.max.x)/2-x,lcz=(lb.min.z+lb.max.z)/2-z,c=Math.cos(ry),sn=Math.sin(ry);B.ry=ry;B.hx=Math.max(0.05,(lb.max.x-lb.min.x)/2-0.05);B.hz=Math.max(0.05,(lb.max.z-lb.min.z)/2-0.05);B.cx=x+lcx*c+lcz*sn;B.cz=z-lcx*sn+lcz*c}BOXES.push(B)}}
  return m}
 // house templates (local: x -w/2..w/2, z back -d/2 .. front +d/2)
 const TPL={
@@ -190,7 +190,7 @@ function collide(e,r,who){// push entity out of walls and boxes
  for(const s of SEGS){if(!segBlocks(s,who))continue;const minx=Math.min(s.ax,s.bx)-r-0.2,maxx=Math.max(s.ax,s.bx)+r+0.2,minz=Math.min(s.az,s.bz)-r-0.2,maxz=Math.max(s.az,s.bz)+r+0.2;if(e.x<minx||e.x>maxx||e.z<minz||e.z>maxz)continue;
   const dx=s.bx-s.ax,dz=s.bz-s.az;const L2=dx*dx+dz*dz;let t=((e.x-s.ax)*dx+(e.z-s.az)*dz)/L2;t=clamp(t,0,1);const px=s.ax+dx*t,pz=s.az+dz*t;let ox=e.x-px,oz=e.z-pz;const d=Math.hypot(ox,oz);const R=r+WT/2;
   if(d<R){if(d<1e-4){ox=-dz;oz=dx;}const k=(R-(d||0))/(d||Math.hypot(ox,oz));e.x+=ox*k;e.z+=oz*k}}
- for(const b of BOXES){if(e.x<b.x0-r||e.x>b.x1+r||e.z<b.z0-r||e.z>b.z1+r)continue;const cx=clamp(e.x,b.x0,b.x1),cz=clamp(e.z,b.z0,b.z1);let ox=e.x-cx,oz=e.z-cz;const d=Math.hypot(ox,oz);
+ for(const b of BOXES){if(e.x<b.x0-r||e.x>b.x1+r||e.z<b.z0-r||e.z>b.z1+r)continue;if(b.ry!==undefined){const c=Math.cos(b.ry),s=Math.sin(b.ry);const dx=e.x-b.cx,dz=e.z-b.cz;const lx=dx*c-dz*s,lz=dx*s+dz*c;const qx=clamp(lx,-b.hx,b.hx),qz=clamp(lz,-b.hz,b.hz);let ox=lx-qx,oz=lz-qz;const d=Math.hypot(ox,oz);if(d>=r)continue;let nx,nz;if(d<1e-4){const px=b.hx-Math.abs(lx),pz=b.hz-Math.abs(lz);if(px<pz){nx=Math.sign(lx||1)*(b.hx+r);nz=lz}else{nx=lx;nz=Math.sign(lz||1)*(b.hz+r)}}else{nx=qx+ox/d*r;nz=qz+oz/d*r}e.x=b.cx+nx*c+nz*s;e.z=b.cz-nx*s+nz*c;continue}const cx=clamp(e.x,b.x0,b.x1),cz=clamp(e.z,b.z0,b.z1);let ox=e.x-cx,oz=e.z-cz;const d=Math.hypot(ox,oz);
   if(d<r){if(d<1e-4){const l=e.x-b.x0,rr=b.x1-e.x,t=e.z-b.z0,bb=b.z1-e.z;const m=Math.min(l,rr,t,bb);if(m===l)e.x=b.x0-r;else if(m===rr)e.x=b.x1+r;else if(m===t)e.z=b.z0-r;else e.z=b.z1+r}else{e.x=cx+ox/d*r;e.z=cz+oz/d*r}}}}
  e.x=clamp(e.x,MAPX0,MAPX1);e.z=clamp(e.z,MAPZ0,MAPZ1)}
 function segX(ax,az,bx,bz,cx,cz,dx,dz){const d=(bx-ax)*(dz-cz)-(bz-az)*(dx-cx);if(Math.abs(d)<1e-9)return false;const u=((cx-ax)*(dz-cz)-(cz-az)*(dx-cx))/d,v=((cx-ax)*(bz-az)-(cz-az)*(bx-ax))/d;return u>0&&u<1&&v>0&&v<1}
@@ -916,7 +916,7 @@ async function initVehicles(){
  VEHS.forEach(v=>placeVeh(v,v.m.position.x,v.m.position.z,v.m.rotation.y))}
 function defVeh(v){const r=Math.random();return{x:v.m.position.x,z:v.m.position.z,ry:v.m.rotation.y,fuel:+rnd(0.2,0.6).toFixed(2),bat:+rnd(0.35,1).toFixed(2),hp:Math.random()<0.15?rnd(20,50):rnd(60,100),keyIn:r<0.35,keyAt:r<0.35?'in':(v.house&&r<0.75?'house':'zomb'),keyGiven:false,hot:false}}
 function placeVeh(v,x,z,ry){v.m.position.set(x,0,z);v.m.rotation.y=ry;const c=Math.cos(ry),s=Math.sin(ry);const ex=Math.abs(c)*v.hw+Math.abs(s)*v.hl,ez=Math.abs(s)*v.hw+Math.abs(c)*v.hl;
- if(v.box){v.box.x0=x-ex*0.92;v.box.x1=x+ex*0.92;v.box.z0=z-ez*0.92;v.box.z1=z+ez*0.92}
+ if(v.box){v.box.x0=x-ex;v.box.x1=x+ex;v.box.z0=z-ez;v.box.z1=z+ez;v.box.ry=ry;v.box.cx=x;v.box.cz=z;v.box.hx=v.hw*0.95;v.box.hz=v.hl*0.95}
  const bx=x-s*(v.hl+0.4),bz=z-c*(v.hl+0.4);v.C.x=bx;v.C.z=bz}
 function vS(v){return G.veh[v.id]}
 const _i19=initV15;initV15=function(g){_i19(g);if(!VEHS.length)return;
