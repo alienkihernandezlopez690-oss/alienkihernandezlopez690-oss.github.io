@@ -159,11 +159,11 @@ async function buildWorld(){initMats();buildGround();
  for(const [x,z] of [[7.5,10],[8.2,13.9],[13.4,10.6],[6.6,12.5]])PRM.push(putModel('car_cone.glb',x,z,rnd(0,6),1.3,{col:false}));
  for(const h of HOUSES){if(h.t.store)continue;for(let i=0;i<2;i++){const sx=h.flip?-1:1;const x=h.x1+0.5,z=h.cz+sx*rnd(-2,0);if(Math.random()<0.6)PRM.push(putModel('car_box.glb',x+rnd(0,0.4),z,rnd(0,6),0.8))}}
  // driveway cars beside some houses
- for(const [hi,h] of HOUSES.entries()){if(h.t.store||h.cz<-5||((hi*7+3)%11)<5)continue;const x=h.x0-1.6,z=h.flip?h.z0-1:h.z1+0.3;if(blockedArea(x,z,0)&&false)continue;const pm=putModel('car_'+pick(carN)+'.glb',x,z,(h.flip?Math.PI:0)+rnd(-0.1,0.1),1.5,{dirty:true,tint:pick(CARCOL),dyn:true});PRM.push(pm);CONTS.push({x,z,type:'trunk',name:'Maletero',items:null,house:null,id:CONTS.length,big:1});VEHQ.push({pm,C:CONTS[CONTS.length-1],house:h})}
+ for(const [hi,h] of HOUSES.entries()){if(!driveOK(hi,h))continue;const x=h.x0-1.6,z=h.flip?h.z0-1:h.z1+0.3;if(blockedArea(x,z,0)&&false)continue;const pm=putModel('car_'+pick(carN)+'.glb',x,z,(h.flip?Math.PI:0)+rnd(-0.1,0.1),1.5,{dirty:true,tint:pick(CARCOL),dyn:true});PRM.push(pm);CONTS.push({x,z,type:'trunk',name:'Maletero',items:null,house:null,id:CONTS.length,big:1});VEHQ.push({pm,C:CONTS[CONTS.length-1],house:h})}
  // picket fences in front yards
  const fenceM=new T.MeshStandardMaterial({color:0xe6e2d6,roughness:0.8});
- for(const h of HOUSES){if(h.t.store||h.cz<-5)continue;const fz=h.flip?h.z0-1.2:h.z1+1.6;const d=h.doors.find(d=>!d.inner&&(h.flip?d.z<h.cz:d.z>h.cz));const gx=d?(d.x+d.bx)/2:h.cx;
-  const runs=[[h.x0-1.2,gx-0.8],[gx+0.8,h.x1+1.2]];const geos=[];
+ for(const [hi,h] of HOUSES.entries()){if(h.t.store||h.cz<-5)continue;const hasCar=driveOK(hi,h);const fz=h.flip?h.z0-1.2:h.z1+1.6;const d=h.doors.find(d=>!d.inner&&(h.flip?d.z<h.cz:d.z>h.cz));const gx=d?(d.x+d.bx)/2:h.cx;
+  const runs=[[hasCar?h.x0+0.3:h.x0-1.2,gx-0.8],[gx+0.8,h.x1+1.2]];const geos=[];
   for(const [a,b] of runs){const L=b-a;if(L<0.5)continue;for(let x=a;x<=b+0.01;x+=0.3){const g=new T.BoxGeometry(0.07,0.75,0.05);g.translate(x,0.375,fz);geos.push(g)}for(const y of [0.25,0.58]){const g=new T.BoxGeometry(L,0.06,0.03);g.translate((a+b)/2,y,fz-0.035);geos.push(g)}BOXES.push({x0:a,z0:fz-0.08,x1:b,z1:fz+0.08})}
   if(geos.length){const m=new T.Mesh(T.mergeGeometries(geos),fenceM);m.castShadow=true;m.receiveShadow=true;S.add(m)}}
  // street lamps
@@ -180,6 +180,7 @@ function mergeStatic(){const groups=new Map();const rm=[];S.updateMatrixWorld(tr
  for(const g of groups.values()){const skip=[];const need=g.mat.map?['position','normal','uv']:['position','normal'];if(g.vc)need.push('color');const geos=[];for(const k of g.list){let ge=k.geometry.index?k.geometry.toNonIndexed():k.geometry.clone();for(const an of Object.keys(ge.attributes)){const at=ge.attributes[an];if(!(at.array instanceof Float32Array)||at.normalized||at.isInterleavedBufferAttribute){const sz=at.itemSize,f=new Float32Array(at.count*sz);const gt=['getX','getY','getZ','getW'];for(let i=0;i<at.count;i++)for(let c=0;c<sz;c++)f[i*sz+c]=at[gt[c]](i);ge.setAttribute(an,new T.BufferAttribute(f,sz))}}if(!ge.attributes.normal)ge.computeVertexNormals();if(g.vc){const n=ge.attributes.position.count,col=new Float32Array(n*3),cc=k.material.color;for(let i=0;i<n;i++){col[i*3]=cc.r;col[i*3+1]=cc.g;col[i*3+2]=cc.b}ge.setAttribute('color',new T.BufferAttribute(col,3))}if(!need.every(a=>ge.attributes[a])){skip.push(k);continue}for(const a of Object.keys(ge.attributes))if(!need.includes(a))ge.deleteAttribute(a);ge.morphAttributes={};ge.applyMatrix4(k.matrixWorld);geos.push(ge)}
   const keep=(L=g.list)=>{for(const k of L){const c=k.clone();c.matrix.copy(k.matrixWorld);c.matrixAutoUpdate=false;S.add(c)}};if(skip.length)keep(skip);if(!geos.length){keep();continue}const mg=T.mergeGeometries(geos,false);if(!mg){console.warn('merge fail');keep();continue}const m=new T.Mesh(mg,g.mat);m.castShadow=g.cast;m.receiveShadow=true;S.add(m)}
  for(const o of rm)S.remove(o)}
+function driveOK(hi,h){if(h.t.store||h.cz<-5||((hi*7+3)%11)<5)return false;return !HOUSES.some(o=>o!==h&&o.x1<=h.x0+0.01&&o.x1>h.x0-3.8&&o.z1>h.z0-2&&o.z0<h.z1+2)}
 function blockedArea(x,z,r){if(z>6-r&&z<18+r)return true;if(x>18.5-r&&x<29.5+r&&z<18)return true;for(const h of HOUSES){if(x>h.x0-r-1&&x<h.x1+r+1&&z>h.z0-r-1&&z<h.z1+r+1)return true}return false}
 
 // ---------- collision / nav ----------
@@ -913,13 +914,13 @@ async function initVehicles(){
   const hw=(bb.max.x-bb.min.x)/2*0.92,hl=(bb.max.z-bb.min.z)/2*0.95;const box=BOXES.find(b=>b.obj===m)||null;
   let nm='carro';const f=(m.userData.src||'');VEHS.push({m,box,C:q.C,house:q.house||null,street:!!q.street,hw,hl,id:VEHS.length})}
  VEHS.forEach(v=>placeVeh(v,v.m.position.x,v.m.position.z,v.m.rotation.y))}
-function defVeh(v){const r=Math.random();return{x:v.m.position.x,z:v.m.position.z,ry:v.m.rotation.y,fuel:+rnd(0.05,0.55).toFixed(2),bat:+rnd(0.15,1).toFixed(2),hp:Math.random()<0.15?rnd(20,50):rnd(60,100),keyIn:r<0.22,keyAt:r<0.22?'in':(v.house&&r<0.75?'house':'zomb'),keyGiven:false,hot:false}}
+function defVeh(v){const r=Math.random();return{x:v.m.position.x,z:v.m.position.z,ry:v.m.rotation.y,fuel:+rnd(0.2,0.6).toFixed(2),bat:+rnd(0.35,1).toFixed(2),hp:Math.random()<0.15?rnd(20,50):rnd(60,100),keyIn:r<0.35,keyAt:r<0.35?'in':(v.house&&r<0.75?'house':'zomb'),keyGiven:false,hot:false}}
 function placeVeh(v,x,z,ry){v.m.position.set(x,0,z);v.m.rotation.y=ry;const c=Math.cos(ry),s=Math.sin(ry);const ex=Math.abs(c)*v.hw+Math.abs(s)*v.hl,ez=Math.abs(s)*v.hw+Math.abs(c)*v.hl;
  if(v.box){v.box.x0=x-ex*0.92;v.box.x1=x+ex*0.92;v.box.z0=z-ez*0.92;v.box.z1=z+ez*0.92}
  const bx=x-s*(v.hl+0.4),bz=z-c*(v.hl+0.4);v.C.x=bx;v.C.z=bz}
 function vS(v){return G.veh[v.id]}
 const _i19=initV15;initV15=function(g){_i19(g);if(!VEHS.length)return;
- if(!g.veh||g.veh.length!==VEHS.length)g.veh=VEHS.map(defVeh);
+ if(!g.veh||g.veh.length!==VEHS.length)g.veh=VEHS.map(defVeh);if(!g.veh191){g.veh191=1;g.veh.forEach(s=>{s.fuel=Math.max(s.fuel,0.2);s.bat=Math.max(s.bat,0.35);if(Math.random()<0.15)s.keyIn=true})}
  for(const v of VEHS){const s=g.veh[v.id];placeVeh(v,s.x,s.z,s.ry);v.sp=0}
  if(typeof GRID!=='undefined'&&GRID)buildGrid();
  if(g.carId!=null&&VEHS[g.carId])setTimeout(()=>enterCar(VEHS[g.carId],true),0)};
@@ -965,9 +966,10 @@ function exitCar(){const v=G.car;if(!v)return;if(Math.abs(v.sp)>2){msg('Frena pr
 const _upd19=updPlayer;updPlayer=function(dt){if(G.car&&!G.dead){drive(dt);return}_upd19(dt)};
 const _atk19=playerAttack;playerAttack=function(){if(G.car){if(AC&&!OPT.mute){tone(392,0.5,'square',0.07);tone(330,0.5,'square',0.06)}noise(P.x,P.z,35);msg('¡Pip!');return}_atk19()};
 const _sh19=playerShove;playerShove=function(){if(G.car)return;_sh19()};
-function carHit(v,pts){// returns true if car overlaps something
+function carHit(v,pts,old){// true if moving makes the car go deeper into something
  const sv=BOXES.indexOf(v.box);if(sv>=0)BOXES.splice(sv,1);let hit=false;
- for(const p of pts){const t={x:p[0],z:p[1]};collide(t,0.32,'car');if(Math.hypot(t.x-p[0],t.z-p[1])>0.03){hit=true;break}}
+ const pen=p=>{const t={x:p[0],z:p[1]};collide(t,0.32,'car');return Math.hypot(t.x-p[0],t.z-p[1])};
+ for(let i=0;i<pts.length;i++){const a=pen(pts[i]);if(a>0.03){const b=old?pen(old[i]):0;if(a>b+0.01){hit=true;break}}}
  if(sv>=0)BOXES.splice(sv,0,v.box);return hit}
 function carPts(v,x,z,ry){const c=Math.cos(ry),s=Math.sin(ry);const out=[];for(const [a,b] of [[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]]){const lx=a*(v.hw-0.25),lz=b*(v.hl-0.25);out.push([x+lx*c+lz*s,z-lx*s+lz*c])}return out}
 let hornT=0,engNT=0;
@@ -983,11 +985,11 @@ function drive(dt){const v=G.car,s=vS(v);let ix=0,iz=0;if(K.KeyW||K.ArrowUp)iz-=
  if(thr>0){v.sp+=(v.sp<0?9:4.2)*thr*dt;v.sp=Math.min(v.sp,top*thr+0.5)}else if(thr<0){v.sp+=(v.sp>0?-9:-2.5)*(-thr)*dt;v.sp=Math.max(v.sp,-REVSP)}else{const dr=(s.on?2.2:4)*dt;v.sp=Math.abs(v.sp)<dr?0:v.sp-Math.sign(v.sp)*dr}
  const turn=steer*Math.min(2.1,Math.abs(v.sp)*0.42)*dt*(v.sp>=0?1:1);
  const nry=s.ry+turn;const nx=s.x+Math.sin(nry)*v.sp*dt,nz=s.z+Math.cos(nry)*v.sp*dt;
- if(carHit(v,carPts(v,nx,nz,nry))){const imp=Math.abs(v.sp);if(imp>3){const dmg=imp*imp*0.22;s.hp=Math.max(0,s.hp-dmg);sfx('bang');noise(s.x,s.z,12+imp*2);msg(imp>8?'¡Choque fuerte!':'¡Choque!');camShake=Math.min(1,imp/10);
+ const oldP=carPts(v,s.x,s.z,s.ry);if(carHit(v,carPts(v,nx,nz,nry),oldP)){const imp=Math.abs(v.sp);if(imp>3){const dmg=imp*imp*0.22;s.hp=Math.max(0,s.hp-dmg);sfx('bang');noise(s.x,s.z,12+imp*2);msg(imp>8?'¡Choque fuerte!':'¡Choque!');camShake=Math.min(1,imp/10);
    if(imp>9){G.hp-=0.04*(imp-8);G.pan=Math.min(1,G.pan+0.2);if(G.hp<=0){G.deathCause='Murió en un choque';}}
    if(s.hp<=0){s.on=false;msg('El motor murió')}}
   v.sp=-v.sp*0.25;// try rotate only
-  if(!carHit(v,carPts(v,s.x,s.z,nry)))s.ry=nry}
+  if(!carHit(v,carPts(v,s.x,s.z,nry),oldP))s.ry=nry}
  else{s.x=nx;s.z=nz;s.ry=nry}
  s.x=clamp(s.x,MAPX0+2,MAPX1-2);s.z=clamp(s.z,MAPZ0+2,MAPZ1-2);
  placeVeh(v,s.x,s.z,s.ry);P.x=s.x;P.z=s.z;P.ry=s.ry;
